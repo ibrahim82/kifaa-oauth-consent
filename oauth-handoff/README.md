@@ -1,0 +1,57 @@
+# KIFAA OAuth Handoff (isolated component)
+
+This directory is a separate implementation area. It does not modify the existing owner consent page at `/oauth/consent` or the live KIFAA gateway.
+
+## Goal
+
+Connect the manually registered Supabase OAuth client to Claude Managed Agents Vault as an `mcp_oauth` credential for the existing KIFAA MCP endpoint.
+
+## Confirmed integration contract
+
+- Supabase OAuth authorization-code flow uses PKCE.
+- The Supabase OAuth authorization endpoint is:
+  `https://irndyfldacwobzfkmxss.supabase.co/auth/v1/oauth/authorize`
+- The Supabase token endpoint is:
+  `https://irndyfldacwobzfkmxss.supabase.co/auth/v1/oauth/token`
+- The Supabase OAuth consent/authorization path remains `/oauth/consent`.
+- The Claude MCP server URL is:
+  `https://irndyfldacwobzfkmxss.supabase.co/functions/v1/kifaa-mcp`
+- Claude Vault accepts an `mcp_oauth` credential containing `access_token`, `mcp_server_url`, optional `expires_at`, and an optional refresh block.
+- Claude Vault refresh configuration includes `token_endpoint`, `client_id`, `refresh_token`, `scope`, and `token_endpoint_auth`. For a public client, the auth type is `none`; confidential-client secret material must never be placed in browser code.
+- Claude Vault provides an OAuth credential validation endpoint.
+
+## Security architecture
+
+1. Register a **manual public OAuth client** in Supabase, with an exact HTTPS callback URI and authorization-code grant. Keep dynamic registration disabled.
+2. Use authorization code + PKCE (S256). Generate a cryptographically random state and PKCE verifier for each attempt.
+3. Keep the state/verifier transaction server-side, short-lived, single-use, and bound to the authenticated KIFAA owner. Do not put tokens or verifiers in URLs, browser storage, logs, or Git.
+4. The callback must validate state, transaction expiry, owner binding, and the exact redirect/callback context before exchanging the code.
+5. Exchange the authorization code at the Supabase token endpoint using the registered public-client/PKCE flow.
+6. Validate the returned token response and expiry. Do not assume refresh-token issuance or lifetime; confirm it in a controlled test.
+7. Create the Claude Vault credential server-side only, using server-held Anthropic API key and vault ID. Never expose these values to the browser.
+8. Configure Vault refresh using the exact Supabase token endpoint and the public-client `none` token-endpoint authentication mode only if the controlled refresh test confirms Supabase accepts it.
+9. Run Claude's `mcp_oauth_validate` before attaching the credential to a production session.
+10. Fail closed on any mismatch, missing refresh token, failed AAL2/consent, expired transaction, or validation error.
+
+## Explicit non-goals
+
+- No changes to `oauth/consent/index.html`.
+- No changes to the live `kifaa-mcp`, `kifaa-gateway`, worker, or database schema in this phase.
+- No static bearer fallback.
+- No service-role token exposed to Claude or browser.
+- No personal-data tools enabled until MCP requests are authenticated as the actual owner and existing consent checks are enforced.
+
+## Blocking checks before implementation
+
+- Confirm Supabase issues a refresh token for this OAuth client and the refresh grant works with `token_endpoint_auth.type = none`.
+- Confirm the exact Supabase OAuth client settings and callback URI.
+- Confirm the Claude Vault ID and that the server-side deployment can hold the Anthropic API key securely.
+- Confirm Claude Vault validation succeeds against the KIFAA MCP endpoint.
+
+## References
+
+- Supabase OAuth server guide: https://supabase.com/docs/guides/auth/oauth-server/getting-started
+- Supabase OAuth flows: https://supabase.com/docs/guides/auth/oauth-server/oauth-flows
+- Claude Vault guide: https://platform.claude.com/docs/en/managed-agents/vaults
+- Claude Vault credential create API: https://platform.claude.com/docs/en/api/http/beta/vaults/credentials/create
+- Claude Vault credential validation API: https://platform.claude.com/docs/en/api/beta/vaults/credentials
