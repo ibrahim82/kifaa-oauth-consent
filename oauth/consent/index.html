@@ -288,7 +288,69 @@
       status("Sign-in error: " + error.message);
     }
   }
+async function startTotpEnrollment() {
+  try {
+    status("Starting secure TOTP enrollment...");
 
+    const { data, error } = await supabase.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: "KIFAA Owner Google Authenticator"
+    });
+
+    if (error) throw error;
+
+    pendingFactorId = data.id;
+
+    $("totpQr").src = data.totp.qr_code;
+    $("totpQr").alt = "Private Google Authenticator enrollment QR code";
+
+    status(
+      "QR code generated. Scan it using Google Authenticator, " +
+      "then enter the current six-digit code."
+    );
+  } catch (error) {
+    status("TOTP enrollment error: " + error.message);
+  }
+}
+
+async function confirmTotpEnrollment() {
+  try {
+    if (!pendingFactorId) {
+      throw new Error("Generate the enrollment QR code first.");
+    }
+
+    const code = $("enrollCode").value.trim();
+
+    if (!/^[0-9]{6}$/.test(code)) {
+      throw new Error("Enter a valid six-digit code.");
+    }
+
+    const { data: challenge, error: challengeError } =
+      await supabase.auth.mfa.challenge({
+        factorId: pendingFactorId
+      });
+
+    if (challengeError) throw challengeError;
+
+    const { error: verifyError } = await supabase.auth.mfa.verify({
+      factorId: pendingFactorId,
+      challengeId: challenge.id,
+      code
+    });
+
+    if (verifyError) throw verifyError;
+
+    $("enrollCode").value = "";
+    $("totpQr").removeAttribute("src");
+    pendingFactorId = null;
+    hide("enroll");
+
+    status("TOTP enrollment verified. Checking AAL2...");
+    await inspectSession();
+  } catch (error) {
+    status("TOTP enrollment verification failed: " + error.message);
+  }
+}
   async function verifyTotp() {
     try {
       const code = $("totpCode").value.trim();
@@ -328,6 +390,7 @@
     } catch (error) {
       status("TOTP verification failed: " + error.message);
     }
+    
   }
 
   async function loadAuthorization() {
@@ -440,6 +503,8 @@
   }
 
   $("connect").addEventListener("click", connect);
+  $("startEnrollment").addEventListener("click", startTotpEnrollment);
+$("confirmEnrollment").addEventListener("click", confirmTotpEnrollment);
   $("sendLink").addEventListener("click", sendMagicLink);
   $("verifyTotp").addEventListener("click", verifyTotp);
   $("approve").addEventListener("click", () => decide(true));
