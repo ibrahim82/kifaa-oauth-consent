@@ -73,7 +73,7 @@ const handler = createMcpHandler(() => {
       description: "Return static, non-personal information about the limited OAuth prototype. Does not read personal data or perform actions.",
       inputSchema: {},
     },
-    async (_input: z.infer<z.ZodObject<{}>>) => ({
+    async () => ({
       content: [{
         type: "text" as const,
         text: JSON.stringify({
