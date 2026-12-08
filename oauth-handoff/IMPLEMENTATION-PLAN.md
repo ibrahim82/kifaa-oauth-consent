@@ -35,3 +35,18 @@
 
 ## Stage H2.1 — Documentation and read-only project inspection\n- [x] Supabase docs confirm public-client authorization-code + PKCE token exchange.\n- [x] Supabase docs confirm public-client refresh grant uses `grant_type=refresh_token` and `client_id` without a client secret; refresh tokens may rotate.\n- [x] Read-only query confirms there are currently no active OAuth client registrations.\n- [x] Identified possible AAL1 vs AAL2 incompatibility requiring controlled verification before registration.\n- [x] User selected Option B: permit OAuth access only to non-sensitive functions; deny sensitive/personal-data access without separately verified AAL2.\n\n## Deployment status
 Nothing in this branch has been deployed. No Supabase OAuth client, database migration, Edge Function, Vault credential, or live gateway setting has been changed. The SQL file is a review template, not an applied migration.
+
+
+## Stage H2.2 — Existing MCP tool exposure review (read-only)
+
+Inspected deployed `kifaa-mcp` Edge Function version 12. The handler currently accepts one shared bearer token, constructs a service-role Supabase client, and binds operations to a configured owner UUID. It does not validate a caller's Supabase OAuth JWT or derive the caller identity from `auth.uid()`.
+
+| Existing MCP tool | Current behavior | Option B assessment |
+|---|---|---|
+| `create_consent_request` | Creates simulation-only consent requests with caller-supplied action type, target summary, and arbitrary parameters; writes through a service-role RPC for the configured owner. | **Do not expose yet.** Simulation-only does not make arbitrary user-supplied action context non-sensitive. Needs caller JWT validation, owner binding, strict schema/field allowlisting, and consent controls. |
+| `get_consent_status` | Reads owner-bound request status and returns action type, target summary, status, and timestamps. | **Do not expose yet.** Target summaries can reveal personal plans or intentions. Needs caller JWT validation, owner binding, and a minimized response that omits sensitive summaries. |
+| `propose_memory` | Creates a personal memory candidate for the configured owner. | **Sensitive — deny for OAuth AAL1.** It writes personal context, even though candidates await review. Keep behind separate AAL2 and memory-consent checks. |
+
+**Result: zero existing tools are approved for OAuth AAL1 exposure as currently implemented.** This is not a permanent ban on non-sensitive functionality. After the MCP server authenticates each caller's Supabase JWT and derives the owner from verified claims, a narrowly scoped, read-free, non-personal health/status tool may be considered. None exists in the current tool list.
+
+No Edge Function was modified or deployed during this inspection.
