@@ -81,3 +81,18 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Independent security review before deployment.
 
 **Status:** tests and CI workflow committed, but not yet executed/verified. Do not call the prototype tested or deploy it yet.
+
+
+## Stage H2.5 — Signature verification and adversarial JWT tests
+
+- [x] Add a fail-closed wrapper that accepts claims only from a supplied cryptographic verifier.
+- [x] Keep production-path verification delegated to Supabase Auth `getClaims(token)`; do not decode JWT payloads as proof of authenticity.
+- [x] Add local RS256 test-key tests for valid signatures, tampered signatures, tampered payloads, verifier exceptions, and missing verified claims.
+- [x] Update CI to execute all Deno tests and type-check prototype and test modules.
+- [ ] Confirm GitHub Actions run succeeds for the H2.5 commit.
+- [ ] Run controlled integration test with an actual Supabase-issued OAuth token after public client registration.
+- [ ] Verify the real token's issuer, audience, subject, client_id, expiry, and AAL claims; do not assume local test fixtures prove provider behavior.
+- [ ] Add MCP protocol integration tests for invalid-token 401, valid-token static status tool, and session binding.
+- [ ] Independent security review before deployment.
+
+**Security boundary:** the RS256 tests use a generated local test key and demonstrate signature tampering rejection in the isolated verifier wrapper. They do not prove Supabase's live JWKS, actual OAuth token claims, or the deployed MCP protocol. The Edge Function remains an undeployed prototype.
