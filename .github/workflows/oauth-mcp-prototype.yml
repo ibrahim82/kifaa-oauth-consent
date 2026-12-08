@@ -1,0 +1,40 @@
+name: OAuth MCP prototype checks
+
+on:
+  push:
+    branches:
+      - feature/kifaa-oauth-handoff
+    paths:
+      - "oauth-handoff/mcp-auth-prototype/**"
+      - ".github/workflows/oauth-mcp-prototype.yml"
+  pull_request:
+    branches:
+      - main
+      - feature/kifaa-oauth-handoff
+    paths:
+      - "oauth-handoff/mcp-auth-prototype/**"
+      - ".github/workflows/oauth-mcp-prototype.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  security-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run claim validation tests
+        run: deno test --no-check oauth-handoff/mcp-auth-prototype/auth_test.ts
+
+      - name: Type-check MCP prototype
+        run: deno check oauth-handoff/mcp-auth-prototype/index.ts
+
+      - name: Check test module types
+        run: deno check oauth-handoff/mcp-auth-prototype/auth_test.ts
