@@ -21,6 +21,7 @@ const AUTHORIZE_URL = `${SUPABASE_URL}/auth/v1/oauth/authorize`;
 const TOKEN_URL = `${SUPABASE_URL}/auth/v1/oauth/token`;
 const CREDENTIALS_URL = `https://api.anthropic.com/v1/vaults/${encodeURIComponent(ANTHROPIC_VAULT_ID)}/credentials`;
 const BETA = "managed-agents-2026-04-01";
+const ANTHROPIC_VERSION = "2026-10-21";
 const TRANSACTION_TTL_SECONDS = 300;
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -192,7 +193,7 @@ async function callback(request: Request) {
     headers: {
       "content-type": "application/json",
       "x-api-key": ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01",
+      "anthropic-version": ANTHROPIC_VERSION,
       "anthropic-beta": BETA,
     },
     body: JSON.stringify({
