@@ -71,7 +71,7 @@ const handler = createMcpHandler(() => {
     {
       title: "Get KIFAA Public Status",
       description: "Return static, non-personal information about the limited OAuth prototype. Does not read personal data or perform actions.",
-      inputSchema: {},
+      inputSchema: z.object({}),
     },
     async () => ({
       content: [{
