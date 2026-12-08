@@ -50,3 +50,18 @@ Inspected deployed `kifaa-mcp` Edge Function version 12. The handler currently a
 **Result: zero existing tools are approved for OAuth AAL1 exposure as currently implemented.** This is not a permanent ban on non-sensitive functionality. After the MCP server authenticates each caller's Supabase JWT and derives the owner from verified claims, a narrowly scoped, read-free, non-personal health/status tool may be considered. None exists in the current tool list.
 
 No Edge Function was modified or deployed during this inspection.
+
+
+## Stage H2.3 — Isolated MCP authentication prototype
+
+- [x] Add `mcp-auth-prototype/index.ts` in the feature branch only.
+- [x] Validate Supabase JWT signature using Supabase Auth `getClaims(token)`.
+- [x] Enforce exact issuer, authenticated audience/role, configured owner subject, registered OAuth client ID, token expiry/issued-at bounds, and supported AAL claim.
+- [x] Expose only a static non-personal status tool; no database client, service-role key, personal-data tool, memory RPC, or action execution.
+- [x] Deny missing/invalid/mismatched tokens with HTTP 401.
+- [ ] Review exact JWT claims from a real registered Supabase OAuth public client before enabling this prototype.
+- [ ] Type-check and run adversarial tests (bad signature, wrong issuer/audience/subject/client, expired token, AAL1, AAL2, missing token, malformed token, replayed MCP session).
+- [ ] Add OAuth protected-resource metadata and WWW-Authenticate discovery challenge only after validating the required MCP client discovery contract.
+- [ ] Independent security review before deployment.
+
+**Status:** code scaffold only. No deployment, no function changes, no OAuth client registration. This source is not yet type-checked or runtime-tested. It is not approved for production use.
