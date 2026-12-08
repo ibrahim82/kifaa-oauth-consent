@@ -2,7 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@^2.0.0";
 import { z } from "npm:zod@^4.3.6";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { extractBearerToken, validateOAuthClaims } from "./auth.ts";
+import { extractBearerToken } from "./auth.ts";
+import { verifyAccessTokenClaims } from "./verification.ts";
 
 // Isolated prototype only. Do not deploy or attach until separately reviewed.
 // Deliberately no service-role key, database client, personal-data tools, or action RPCs.
@@ -25,22 +26,22 @@ async function verifyOAuthAccessToken(request: Request) {
   const token = extractBearerToken(request.headers.get("authorization"));
   if (!token) return null;
 
-  try {
-    // Supabase getClaims verifies the JWT signature; the pure validator enforces KIFAA claims.
-    const { data, error } = await authVerifier.auth.getClaims(token);
-    if (error || !data?.claims) return null;
-    return validateOAuthClaims(
-      data.claims as Record<string, unknown>,
-      {
-        issuer: EXPECTED_ISSUER,
-        ownerUserId: OWNER_USER_ID,
-        clientId: OAUTH_CLIENT_ID,
-      },
-      Math.floor(Date.now() / 1000),
-    );
-  } catch {
-    return null;
-  }
+  return await verifyAccessTokenClaims(
+    token,
+    async (jwt) => {
+      // Supabase getClaims verifies the JWT signature using the project's
+      // JWKS for asymmetric keys, or the Auth server for symmetric keys.
+      const { data, error } = await authVerifier.auth.getClaims(jwt);
+      if (error || !data?.claims) return null;
+      return data.claims as Record<string, unknown>;
+    },
+    {
+      issuer: EXPECTED_ISSUER,
+      ownerUserId: OWNER_USER_ID,
+      clientId: OAUTH_CLIENT_ID,
+    },
+    Math.floor(Date.now() / 1000),
+  );
 }
 
 const handler = createMcpHandler(() => {
