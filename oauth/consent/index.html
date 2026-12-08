@@ -149,6 +149,7 @@
   let supabase = null;
   let authorizationId = null;
   let activeFactorId = null;
+  let pendingFactorId = null;
 
   const $ = id => document.getElementById(id);
 
@@ -251,11 +252,12 @@
     );
 
     if (!verified) {
-      status(
-        "BLOCKED: No verified TOTP factor is enrolled. " +
-        "Complete owner TOTP enrollment before using this consent page."
-      );
-      return;
+  show("enroll");
+  status(
+    "TOTP enrollment required. No authorization is permitted until verification."
+  );
+  return;
+
     }
 
     activeFactorId = verified.id;
