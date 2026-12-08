@@ -65,3 +65,19 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Independent security review before deployment.
 
 **Status:** code scaffold only. No deployment, no function changes, no OAuth client registration. This source is not yet type-checked or runtime-tested. It is not approved for production use.
+
+
+## Stage H2.4 — Authentication security test suite and CI
+
+- [x] Extract pure claim and bearer-header validation into `auth.ts`.
+- [x] Add deterministic tests for accepted AAL1/AAL2 owner claims.
+- [x] Add rejection tests for wrong issuer, audience, role, owner, OAuth client, expired token, future iat/nbf, unsupported/missing AAL, missing expiry, and non-numeric expiry.
+- [x] Add bearer parsing tests for missing header, Basic auth, extra fields, and valid single token.
+- [x] Add GitHub Actions workflow to run Deno tests and type-check the prototype.
+- [ ] Obtain a successful GitHub Actions run; no workflow run has yet been observed.
+- [ ] Resolve any compiler/test failures from CI.
+- [ ] Add signature-level tests using generated asymmetric test keys and a test JWKS, plus a controlled Supabase-issued token test after client registration.
+- [ ] Add MCP protocol integration tests for invalid-token 401, valid-token status tool, and session binding.
+- [ ] Independent security review before deployment.
+
+**Status:** tests and CI workflow committed, but not yet executed/verified. Do not call the prototype tested or deploy it yet.
