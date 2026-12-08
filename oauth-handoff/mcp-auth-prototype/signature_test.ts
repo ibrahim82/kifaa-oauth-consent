@@ -72,7 +72,7 @@ Deno.test("rejects a JWT with a tampered payload", async () => {
     aal: "aal1",
     iat: now - 10,
     exp: now + 300,
-  })).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  })).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   const tampered = `${header}.${alteredPayload}.${signature}`;
   assertEquals(await verifyAccessTokenClaims(tampered, localSignatureVerifier, expected, now), null);
 });
