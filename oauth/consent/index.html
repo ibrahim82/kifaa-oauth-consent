@@ -247,9 +247,8 @@
       if (!email) throw new Error("Enter your owner email.");
 
       const redirectTo =
-        window.location.origin +
-        window.location.pathname +
-        window.location.search;
+  "https://ibrahim82.github.io/kifaa-oauth-consent/oauth/consent" +
+  window.location.search;
 
       const { error } = await supabase.auth.signInWithOtp({
         email,
