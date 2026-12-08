@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@^2.0.0";
 import { z } from "npm:zod@^4.3.6";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { extractBearerToken, validateOAuthClaims } from "./auth.ts";
 
 // Isolated prototype only. Do not deploy or attach until separately reviewed.
 // Deliberately no service-role key, database client, personal-data tools, or action RPCs.
@@ -20,40 +21,23 @@ const authVerifier = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
 });
 
-type VerifiedIdentity = {
-  sub: string;
-  client_id: string;
-  aal: string;
-};
+async function verifyOAuthAccessToken(request: Request) {
+  const token = extractBearerToken(request.headers.get("authorization"));
+  if (!token) return null;
 
-async function verifyOAuthAccessToken(request: Request): Promise<VerifiedIdentity | null> {
-  const authorization = request.headers.get("authorization") ?? "";
-  const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
-  if (!match) return null;
-
-  const token = match[1];
   try {
-    // getClaims verifies the JWT signature using Supabase's configured signing keys.
+    // Supabase getClaims verifies the JWT signature; the pure validator enforces KIFAA claims.
     const { data, error } = await authVerifier.auth.getClaims(token);
     if (error || !data?.claims) return null;
-
-    const claims = data.claims as Record<string, unknown>;
-    const now = Math.floor(Date.now() / 1000);
-
-    if (claims.iss !== EXPECTED_ISSUER) return null;
-    if (claims.aud !== "authenticated") return null;
-    if (claims.role !== "authenticated") return null;
-    if (claims.sub !== OWNER_USER_ID) return null;
-    if (claims.client_id !== OAUTH_CLIENT_ID) return null;
-    if (typeof claims.exp !== "number" || claims.exp <= now) return null;
-    if (typeof claims.iat !== "number" || claims.iat > now + 60) return null;
-    if (claims.aal !== "aal1" && claims.aal !== "aal2") return null;
-
-    return {
-      sub: claims.sub as string,
-      client_id: claims.client_id as string,
-      aal: claims.aal as string,
-    };
+    return validateOAuthClaims(
+      data.claims as Record<string, unknown>,
+      {
+        issuer: EXPECTED_ISSUER,
+        ownerUserId: OWNER_USER_ID,
+        clientId: OAUTH_CLIENT_ID,
+      },
+      Math.floor(Date.now() / 1000),
+    );
   } catch {
     return null;
   }
@@ -94,16 +78,6 @@ const handler = createMcpHandler(() => {
 });
 
 Deno.serve(async (request) => {
-  if (request.method === "OPTIONS") {
-    return new Response("ok", {
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "authorization, content-type, mcp-session-id, mcp-protocol-version",
-        "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-      },
-    });
-  }
-
   const identity = await verifyOAuthAccessToken(request);
   if (!identity) {
     return Response.json(
