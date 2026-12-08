@@ -55,3 +55,17 @@ Connect the manually registered Supabase OAuth client to Claude Managed Agents V
 - Claude Vault guide: https://platform.claude.com/docs/en/managed-agents/vaults
 - Claude Vault credential create API: https://platform.claude.com/docs/en/api/http/beta/vaults/credentials/create
 - Claude Vault credential validation API: https://platform.claude.com/docs/en/api/beta/vaults/credentials
+
+
+## Current implementation status
+
+The branch contains a non-deployed Supabase Edge Function scaffold at `edge-function/index.ts` and a review-only SQL template at `schema-template.sql`. Neither has been deployed or applied.
+
+**Production blocker:** the existing `kifaa-mcp` Edge Function currently expects a shared bearer credential and does not validate Supabase OAuth JWTs. A Vault credential carrying a Supabase JWT would therefore not authenticate safely against the current MCP endpoint. The MCP server's authentication and owner-scoping must be implemented and tested as a separate controlled change before Vault credential creation/validation or attachment.
+
+The scaffold assumes a manually registered Supabase public client (`token_endpoint_auth_method=none`) and the Vault refresh block shape documented by Anthropic. Supabase documentation confirms public clients send `client_id` without a secret for both authorization-code exchange and refresh. Confirm the deployed client configuration and actual refresh-token response before any live use.
+
+- Supabase public-client exchange and refresh: https://supabase.com/docs/guides/auth/oauth-server/oauth-flows
+- Claude Vault MCP OAuth and refresh: https://platform.claude.com/docs/en/managed-agents/vaults
+- Claude credential creation schema: https://platform.claude.com/docs/en/api/http/beta/vaults/credentials/create
+- Claude credential validation: https://platform.claude.com/docs/en/api/http/beta/vaults/credentials/mcp_oauth_validate
