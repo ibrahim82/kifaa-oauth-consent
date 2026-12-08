@@ -74,3 +74,14 @@ The scaffold assumes a manually registered Supabase public client (`token_endpoi
 ## Owner decision: interim OAuth access policy
 
 The owner selected **Option B**: OAuth access is limited to non-sensitive KIFAA gateway functions. Sensitive and personal-data operations remain denied unless a separately verified owner MFA/AAL2 context is checked server-side for that operation. An OAuth access token's AAL claim must never be upgraded, inferred, or fabricated. If the OAuth token is AAL1, it cannot by itself authorize sensitive/personal-data access.
+
+
+## Existing MCP tool review (read-only, Edge Function v12)
+
+No current tool is approved for OAuth AAL1 exposure in its present implementation:
+
+- `create_consent_request`: simulation-only but accepts arbitrary action parameters and writes owner-bound personal intent through a service-role RPC. Block pending verified caller identity, owner binding, strict input allowlisting, and consent checks.
+- `get_consent_status`: returns target summaries that may disclose personal plans or intentions. Block pending JWT/owner validation and response minimization.
+- `propose_memory`: writes personal memory candidates. Keep denied for OAuth AAL1; require the separate AAL2 and memory-consent controls.
+
+The existing endpoint uses a shared bearer token and a service-role client with a configured owner UUID; it does not authenticate the OAuth caller. Consequently, **zero existing tools are safe to expose to OAuth AAL1 as-is**. This review did not change or deploy the Edge Function.
