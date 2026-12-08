@@ -30,11 +30,11 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Run claim validation tests
-        run: deno test --no-check oauth-handoff/mcp-auth-prototype/auth_test.ts
+      - name: Run authentication and signature tests
+        run: deno test oauth-handoff/mcp-auth-prototype/
 
       - name: Type-check MCP prototype
         run: deno check oauth-handoff/mcp-auth-prototype/index.ts
 
-      - name: Check test module types
-        run: deno check oauth-handoff/mcp-auth-prototype/auth_test.ts
+      - name: Type-check all test modules
+        run: deno check oauth-handoff/mcp-auth-prototype/auth_test.ts oauth-handoff/mcp-auth-prototype/signature_test.ts
