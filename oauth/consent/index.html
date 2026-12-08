@@ -86,6 +86,28 @@
   </section>
 
   <section id="mfa" class="hidden">
+    <section id="enroll" class="hidden">
+  <h3>Enroll Google Authenticator</h3>
+  <p class="muted">
+    Scan this QR code using Google Authenticator.
+    Your secret must remain private.
+  </p>
+  <div class="panel">
+    <img id="totpQr" alt="Private TOTP enrollment QR code"
+      style="max-width:100%;background:white;padding:10px">
+    <p id="totpSecret" style="overflow-wrap:anywhere"></p>
+  </div>
+  <label for="enrollCode">Six-digit verification code</label>
+  <input id="enrollCode" inputmode="numeric"
+    autocomplete="one-time-code" maxlength="6"
+    placeholder="Enter Google Authenticator code">
+  <button id="startEnrollment" class="secondary">
+    Generate enrollment QR code
+  </button>
+  <button id="confirmEnrollment" class="approve">
+    Verify and activate TOTP
+  </button>
+</section>
     <h3>Additional verification required</h3>
     <p class="muted">
       Enter the current six-digit code from your enrolled authenticator.
