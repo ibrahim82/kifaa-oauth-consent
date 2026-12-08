@@ -69,3 +69,8 @@ The scaffold assumes a manually registered Supabase public client (`token_endpoi
 - Claude Vault MCP OAuth and refresh: https://platform.claude.com/docs/en/managed-agents/vaults
 - Claude credential creation schema: https://platform.claude.com/docs/en/api/http/beta/vaults/credentials/create
 - Claude credential validation: https://platform.claude.com/docs/en/api/http/beta/vaults/credentials/mcp_oauth_validate
+
+
+## Owner decision: interim OAuth access policy
+
+The owner selected **Option B**: OAuth access is limited to non-sensitive KIFAA gateway functions. Sensitive and personal-data operations remain denied unless a separately verified owner MFA/AAL2 context is checked server-side for that operation. An OAuth access token's AAL claim must never be upgraded, inferred, or fabricated. If the OAuth token is AAL1, it cannot by itself authorize sensitive/personal-data access.
