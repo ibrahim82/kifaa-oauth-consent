@@ -85,8 +85,19 @@
     <button id="sendLink" class="secondary">Send sign-in link</button>
   </section>
 
-  <section id="mfa" class="hidden">
-    <section id="enroll" class="hidden">
+  
+<section id="mfa" class="hidden">
+  <h3>Additional verification required</h3>
+  <p class="muted">
+    Enter the current six-digit code from your enrolled authenticator.
+  </p>
+  <input id="totpCode" inputmode="numeric"
+    autocomplete="one-time-code" maxlength="6"
+    placeholder="Six-digit authenticator code">
+  <button id="verifyTotp" class="secondary">Verify TOTP</button>
+</section>
+
+<section id="enroll" class="hidden">
   <h3>Enroll Google Authenticator</h3>
   <p class="muted">
     Scan this QR code using Google Authenticator.
@@ -108,35 +119,7 @@
     Verify and activate TOTP
   </button>
 </section>
-    <h3>Additional verification required</h3>
-    <p class="muted">
-      Enter the current six-digit code from your enrolled authenticator.
-    </p>
-    <input id="totpCode" inputmode="numeric"
-      autocomplete="one-time-code" maxlength="6"
-      placeholder="Six-digit authenticator code">
-    <button id="verifyTotp" class="secondary">Verify TOTP</button>
-  </section>
 
-  <section id="consent" class="hidden">
-    <h3>Authorization request</h3>
-    <div class="panel">
-      <p><strong>Signed-in owner:</strong> <span id="owner"></span></p>
-      <p><strong>Application:</strong> <span id="client"></span></p>
-      <p><strong>Redirect URI:</strong> <span id="redirect"></span></p>
-      <p><strong>Requested scopes:</strong></p>
-      <ul id="scopes"></ul>
-    </div>
-    <p class="muted">
-      Approve only if you recognize this application and agree
-      to the permissions it requests.
-    </p>
-    <button id="approve" class="approve">Approve access</button>
-    <button id="deny" class="deny">Deny access</button>
-  </section>
-
-  <p id="status" role="status" aria-live="polite"></p>
-  <button id="signOut" class="secondary hidden">Sign out</button>
 </main>
 
 <script>
