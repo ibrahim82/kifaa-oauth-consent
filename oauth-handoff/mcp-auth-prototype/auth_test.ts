@@ -1,0 +1,71 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { extractBearerToken, validateOAuthClaims } from "./auth.ts";
+
+const expected = {
+  issuer: "https://irndyfldacwobzfkmxss.supabase.co/auth/v1",
+  ownerUserId: "f54b7902-ed45-4d94-bf3b-edf99cb7ea3e",
+  clientId: "test-public-client-id",
+};
+const now = 1_800_000_000;
+
+function validClaims(aal: "aal1" | "aal2" = "aal1") {
+  return {
+    iss: expected.issuer,
+    aud: "authenticated",
+    role: "authenticated",
+    sub: expected.ownerUserId,
+    client_id: expected.clientId,
+    exp: now + 300,
+    iat: now - 30,
+    aal,
+  };
+}
+
+Deno.test("accepts owner token at AAL1 for non-sensitive-only tier", () => {
+  assertEquals(validateOAuthClaims(validClaims("aal1"), expected, now), {
+    sub: expected.ownerUserId,
+    client_id: expected.clientId,
+    aal: "aal1",
+  });
+});
+
+Deno.test("accepts AAL2 identity without elevating AAL1", () => {
+  assertEquals(validateOAuthClaims(validClaims("aal2"), expected, now)?.aal, "aal2");
+});
+
+for (const [name, mutate] of [
+  ["wrong issuer", (c: Record<string, unknown>) => c.iss = "https://attacker.invalid/auth/v1"],
+  ["wrong audience", (c: Record<string, unknown>) => c.aud = "anon"],
+  ["wrong role", (c: Record<string, unknown>) => c.role = "service_role"],
+  ["wrong owner", (c: Record<string, unknown>) => c.sub = "00000000-0000-0000-0000-000000000000"],
+  ["wrong OAuth client", (c: Record<string, unknown>) => c.client_id = "another-client"],
+  ["expired token", (c: Record<string, unknown>) => c.exp = now],
+  ["future issued-at", (c: Record<string, unknown>) => c.iat = now + 61],
+  ["future not-before", (c: Record<string, unknown>) => c.nbf = now + 61],
+  ["unsupported assurance", (c: Record<string, unknown>) => c.aal = "aal3"],
+  ["missing assurance", (c: Record<string, unknown>) => delete c.aal],
+  ["missing expiry", (c: Record<string, unknown>) => delete c.exp],
+  ["string expiry", (c: Record<string, unknown>) => c.exp = String(now + 300)],
+] as const) {
+  Deno.test(`rejects ${name}`, () => {
+    const claims = validClaims() as Record<string, unknown>;
+    mutate(claims);
+    assertEquals(validateOAuthClaims(claims, expected, now), null);
+  });
+}
+
+Deno.test("rejects missing bearer header", () => {
+  assertEquals(extractBearerToken(null), null);
+});
+
+Deno.test("rejects Basic authorization", () => {
+  assertEquals(extractBearerToken("Basic abc"), null);
+});
+
+Deno.test("rejects bearer with extra fields", () => {
+  assertEquals(extractBearerToken("Bearer abc extra"), null);
+});
+
+Deno.test("extracts one bearer token", () => {
+  assertEquals(extractBearerToken("Bearer abc.def.ghi"), "abc.def.ghi");
+});
