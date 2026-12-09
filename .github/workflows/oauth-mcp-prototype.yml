@@ -45,3 +45,6 @@ jobs:
 
       - name: Type-check all test modules
         run: deno check oauth-handoff/mcp-auth-prototype/auth_test.ts oauth-handoff/mcp-auth-prototype/signature_test.ts oauth-handoff/mcp-auth-prototype/discovery_test.ts oauth-handoff/mcp-auth-prototype/session_binding_test.ts
+
+      - name: Type-check session binding helper
+        run: deno check oauth-handoff/mcp-auth-prototype/session-binding.ts
