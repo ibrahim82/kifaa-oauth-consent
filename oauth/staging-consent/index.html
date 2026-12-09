@@ -15,6 +15,7 @@
     button:disabled{opacity:.5;cursor:not-allowed}.primary{background:#2563eb;color:white}.approve{background:#15803d;color:white}.deny{background:#b91c1c;color:white}
     .hidden{display:none!important}#status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:16px}li{margin:6px 0}
     .warning{border-left:4px solid #d97706;padding-left:12px}
+    #qrCode{display:block;max-width:260px;width:100%;height:auto;margin:14px auto;background:#fff;padding:10px;border-radius:8px}
   </style>
 </head>
 <body>
@@ -36,6 +37,19 @@
     <label for="email">Staging owner email</label>
     <input id="email" type="email" autocomplete="email" placeholder="Email address">
     <button id="sendLink" class="primary">Send sign-in link</button>
+  </section>
+
+  <section id="enroll" class="hidden">
+    <h2>Set up an authenticator</h2>
+    <p class="muted">Your staging account has no verified TOTP factor. Enrol an authenticator to enable AAL2 for this staging consent page. This does not change organisation-wide MFA settings or production.</p>
+    <button id="startEnroll" class="primary">Set up authenticator</button>
+    <div id="qrPanel" class="panel hidden">
+      <p>Scan this QR code with your authenticator app. Keep it private; it contains the setup secret for this staging account.</p>
+      <img id="qrCode" alt="TOTP enrollment QR code">
+      <label for="enrollCode">Six-digit code from your authenticator</label>
+      <input id="enrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <button id="confirmEnroll" class="primary">Verify and enable authenticator</button>
+    </div>
   </section>
 
   <section id="mfa" class="hidden">
@@ -72,13 +86,14 @@
   let client = null;
   let authorizationId = null;
   let factorId = null;
+  let enrollmentFactorId = null;
 
   function message(value){ $("status").textContent = value; }
   function show(id){ $(id).classList.remove("hidden"); }
   function hide(id){ $(id).classList.add("hidden"); }
 
   function setButtonsDisabled(disabled){
-    ["approve","deny","verify","sendLink","connect"].forEach(id => { $(id).disabled = disabled; });
+    ["approve","deny","verify","sendLink","connect","startEnroll","confirmEnroll"].forEach(id => { $(id).disabled = disabled; });
   }
 
   function initialize(){
@@ -113,7 +128,8 @@
     const {data:factors,error:factorError} = await client.auth.mfa.listFactors();
     if(factorError) throw factorError;
     const verified = (factors.totp || []).find(f => f.status === "verified");
-    if(!verified){ show("mfa"); message("No verified TOTP factor found. Enroll and verify TOTP in the staging project's Auth settings before continuing."); return; }
+    if(!verified){ hide("mfa"); show("enroll"); message("No verified TOTP factor found. Set up an authenticator for this staging account to continue."); return; }
+    hide("enroll");
     factorId = verified.id;
     show("mfa");
     message("AAL2 is required. Enter the current code from your authenticator.");
@@ -129,6 +145,41 @@
       if(error) throw error;
       message("Sign-in link requested. Open the newest email in this browser.");
     }catch(e){ message("Sign-in request failed: "+e.message); }
+    finally{ setButtonsDisabled(false); }
+  }
+
+  async function startTotpEnrollment(){
+    try{
+      setButtonsDisabled(true);
+      const result = await client.auth.mfa.enroll({factorType:"totp",friendlyName:"KIFAA staging owner"});
+      if(result.error) throw result.error;
+      if(!result.data || !result.data.id || !result.data.totp || !result.data.totp.qr_code) throw new Error("Supabase did not return the TOTP QR code.");
+      enrollmentFactorId = result.data.id;
+      $("qrCode").src = result.data.totp.qr_code;
+      show("qrPanel");
+      message("Scan the QR code with your authenticator app, then enter its current six-digit code. Keep the QR code private.");
+    }catch(e){ message("TOTP enrollment could not start: "+e.message); }
+    finally{ setButtonsDisabled(false); }
+  }
+
+  async function confirmTotpEnrollment(){
+    try{
+      const code = $("enrollCode").value.trim();
+      if(!enrollmentFactorId) throw new Error("Start authenticator setup first.");
+      if(!/^[0-9]{6}$/.test(code)) throw new Error("Enter a six-digit authenticator code.");
+      setButtonsDisabled(true);
+      const challenge = await client.auth.mfa.challenge({factorId:enrollmentFactorId});
+      if(challenge.error) throw challenge.error;
+      const verification = await client.auth.mfa.verify({factorId:enrollmentFactorId,challengeId:challenge.data.id,code});
+      if(verification.error) throw verification.error;
+      $("enrollCode").value = "";
+      $("qrCode").removeAttribute("src");
+      hide("qrPanel");
+      hide("enroll");
+      enrollmentFactorId = null;
+      message("Authenticator verified. Checking the staging session AAL2 level…");
+      await restoreSession();
+    }catch(e){ message("Authenticator enrollment verification failed: "+e.message); }
     finally{ setButtonsDisabled(false); }
   }
 
@@ -197,7 +248,7 @@
     try{
       const {error} = await client.auth.signOut();
       if(error) throw error;
-      hide("consent"); hide("mfa"); hide("signOut"); show("login");
+      hide("consent"); hide("mfa"); hide("enroll"); hide("qrPanel"); hide("signOut"); show("login");
       message("Signed out from the staging project.");
     }catch(e){ message("Sign-out failed: "+e.message); }
   }
@@ -205,6 +256,8 @@
   $("connect").addEventListener("click",()=>{ try{initialize();}catch(e){message(e.message);} });
   $("sendLink").addEventListener("click",sendLink);
   $("verify").addEventListener("click",verifyTotp);
+  $("startEnroll").addEventListener("click",startTotpEnrollment);
+  $("confirmEnroll").addEventListener("click",confirmTotpEnrollment);
   $("approve").addEventListener("click",()=>decide(true));
   $("deny").addEventListener("click",()=>decide(false));
   $("signOut").addEventListener("click",signOut);
