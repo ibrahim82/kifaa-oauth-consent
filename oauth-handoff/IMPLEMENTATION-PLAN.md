@@ -184,7 +184,7 @@ No Edge Function was modified or deployed during this inspection.
 ## Stage H2.11 — Stateless MCP transport (branch-only)
 
 - [x] Verify the MCP TypeScript SDK v2 `createMcpHandler` contract: fresh per-request server instances and stateless Streamable HTTP compatibility for 2025-era clients.
-- [x] Pin the prototype's MCP server SDK import to exact version `2.5.0`; no floating `^2.0.0` resolution for this handler.
+- [x] Pin the prototype's MCP server SDK import to exact version `2.4.0`; no floating `^2.0.0` resolution for this handler.
 - [x] Set `legacy: "stateless"` explicitly rather than relying on the SDK default.
 - [x] Add protocol tests that initialize without receiving `MCP-Session-Id`, then call a tool without sending any session header.
 - [ ] Confirm GitHub Actions passes the full test suite and all type-checks for this stage.
