@@ -179,3 +179,17 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Independent security review before deployment.
 
 **Boundary:** source-only changes on `feature/kifaa-oauth-handoff`. No live Supabase schema, RPC, secret, OAuth client, deployed Edge Function, Vault credential, or project setting was changed. The binding helper is not wired into the request handler; no production session binding is claimed. SQL semantics, grants, RLS, and concurrency are not verified by this CI run.
+
+
+## Stage H2.11 — Stateless MCP transport (branch-only)
+
+- [x] Verify the MCP TypeScript SDK v2 `createMcpHandler` contract: fresh per-request server instances and stateless Streamable HTTP compatibility for 2025-era clients.
+- [x] Pin the prototype's MCP server SDK import to exact version `2.5.0`; no floating `^2.0.0` resolution for this handler.
+- [x] Set `legacy: "stateless"` explicitly rather than relying on the SDK default.
+- [x] Add protocol tests that initialize without receiving `MCP-Session-Id`, then call a tool without sending any session header.
+- [ ] Confirm GitHub Actions passes the full test suite and all type-checks for this stage.
+- [ ] Add an authenticated end-to-end request test proving that every MCP HTTP request independently revalidates the Supabase JWT and that missing/invalid tokens receive the protected-resource 401 challenge.
+- [ ] Verify the pinned SDK and Edge Function runtime compatibility in an isolated deployment before any live cutover.
+- [ ] Independent security review before deployment.
+
+**Boundary:** branch-only. The session-binding TypeScript helper and SQL template remain dormant and are not imported, applied, or required for stateless transport. No live Supabase database, Edge Function, OAuth client, Vault credential, or gateway setting has been changed. Stateless transport tests do not prove real Supabase OAuth token claims, deployed Edge Function routing, or production readiness.
