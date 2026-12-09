@@ -1,5 +1,6 @@
 name: OAuth MCP prototype checks
-# Authenticated handler tests exercise the production HTTP wrapper with signed test JWTs.\n# Transport tests verify stateless Streamable HTTP without MCP session IDs.
+# Authenticated handler tests exercise the production HTTP wrapper with signed test JWTs.
+# Transport tests verify stateless Streamable HTTP without MCP session IDs.
 # The legacy transport test parses its Server-Sent Events response frames.
 # CI checks the typed SSE protocol test against the exact SDK version.
 # SSE parsing normalizes CRLF and LF frame boundaries.
@@ -41,8 +42,8 @@ jobs:
       - name: Run authentication and signature tests
         run: deno test oauth-handoff/mcp-auth-prototype/
 
-      - name: Type-check MCP prototype
-        run: deno check oauth-handoff/mcp-auth-prototype/index.ts
+      - name: Type-check MCP prototype and authenticated handler
+        run: deno check oauth-handoff/mcp-auth-prototype/index.ts oauth-handoff/mcp-auth-prototype/handler.ts
 
       - name: Type-check OAuth handoff Edge Function
         run: deno check oauth-handoff/edge-function/index.ts
