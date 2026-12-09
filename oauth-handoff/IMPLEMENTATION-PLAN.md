@@ -103,8 +103,8 @@ No Edge Function was modified or deployed during this inspection.
 - [x] Require `exp` and `iat` to be finite numeric values; retain expiry and future-issued-at checks.
 - [x] If `nbf` is present, require a finite numeric value and reject values beyond the configured 60-second clock-skew allowance.
 - [x] Add adversarial tests for string and non-finite `exp`, `iat`, and `nbf` values, plus invalid clock input.
-- [ ] Confirm the H2.6 GitHub Actions run passes before marking this stage verified.
+- [x] Confirm GitHub Actions run #9 (ID 48233402423) passed all authentication/signature tests and both type-check steps for the H2.6 code commit.
 - [ ] Do not add an arbitrary maximum token age/lifetime without confirming the provider contract and an explicit policy.
 - [ ] Continue to treat resource-specific audience binding, live Supabase token claims, and MCP session binding as separate unresolved security gates.
 
-**Status:** implementation and tests committed to the feature branch. CI result is not yet confirmed. No deployment, Supabase change, Vault change, OAuth client registration, or consent-page change.
+**Status:** implementation and tests committed and verified by GitHub Actions run #9. The preceding test commit's run #8 failed at the test step; after correcting the Bearer-regex escaping, run #9 passed all steps. A later documentation-only commit did not trigger CI because the workflow path filter excludes documentation files. No deployment, Supabase change, Vault change, OAuth client registration, or consent-page change. No deployment, Supabase change, Vault change, OAuth client registration, or consent-page change.
