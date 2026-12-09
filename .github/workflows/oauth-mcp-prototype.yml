@@ -1,5 +1,6 @@
 name: OAuth MCP prototype checks
 # Transport tests verify stateless Streamable HTTP without MCP session IDs.
+# The legacy transport test parses its Server-Sent Events response frames.
 
 on:
   push:
