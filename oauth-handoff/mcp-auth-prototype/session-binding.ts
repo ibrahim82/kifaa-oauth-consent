@@ -71,7 +71,12 @@ export async function bindMcpSession(
   if (identity.exp <= nowSeconds) return false;
   if (!identity.sub || !identity.client_id || !identity.auth_session_id) return false;
 
-  const resource = new URL(resourceUri);
+  let resource: URL;
+  try {
+    resource = new URL(resourceUri);
+  } catch {
+    return false;
+  }
   if (resource.protocol !== "https:" || resource.username || resource.password || resource.hash) {
     return false;
   }
@@ -115,7 +120,7 @@ export async function verifyMcpSessionBinding(
   store: SessionBindingStore,
   nowSeconds: number,
 ): Promise<boolean> {
-  if (!Number.isFinite(nowSeconds) || identity.exp <= nowSeconds) return false;
+  if (!Number.isFinite(nowSeconds) || !Number.isFinite(identity.exp) || identity.exp <= nowSeconds) return false;
 
   let sessionHash: string;
   try {
@@ -127,7 +132,8 @@ export async function verifyMcpSessionBinding(
   try {
     const row = await store.getByHash(sessionHash);
     if (!row || row.revoked_at !== null) return false;
-    if (Date.parse(row.expires_at) <= nowSeconds * 1000) return false;
+    const expiresAt = Date.parse(row.expires_at);
+    if (!Number.isFinite(expiresAt) || expiresAt <= nowSeconds * 1000) return false;
     return identityMatches(row, identity, resourceUri);
   } catch {
     return false;
