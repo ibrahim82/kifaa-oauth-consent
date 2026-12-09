@@ -156,6 +156,7 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Verify the Supabase Edge Function gateway preserves and routes the nested metadata path in a deployed test. This remains unverified because no deployment is authorized.
 - [ ] Implement durable MCP session-to-identity binding. Do not use an in-memory map: Edge Function instances can be replaced or requests can reach different instances. The next design must specify a private, service-only persistence mechanism, atomic first-bind semantics, expiry/cleanup, and behavior for missing or changed session IDs.
 - [ ] Add protocol-level tests for metadata discovery, invalid-token 401 challenge, successful static tool call, and session binding.
+- [x] Confirm GitHub Actions run #21 (ID 48243160545) passed: authentication/signature tests, MCP prototype type-check, handoff Edge Function type-check, and all test-module type-checks.
 - [ ] Independent security review before deployment.
 
-**Boundary:** source-only changes on `feature/kifaa-oauth-handoff`. No Supabase database table, function, secret, OAuth client, deployed Edge Function, Vault credential, or live setting was changed. CI has not yet been run for H2.9. The endpoint is not production-ready until nested-path routing and durable session binding are verified.
+**Boundary:** source-only changes on `feature/kifaa-oauth-handoff`. No Supabase database table, function, secret, OAuth client, deployed Edge Function, Vault credential, or live setting was changed. CI validates source and unit tests only; it does not verify deployed nested-path routing or durable session binding. The endpoint is not production-ready until those gates are completed.
