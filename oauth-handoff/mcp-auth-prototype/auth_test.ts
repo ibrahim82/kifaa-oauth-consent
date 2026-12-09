@@ -5,13 +5,14 @@ const expected = {
   issuer: "https://irndyfldacwobzfkmxss.supabase.co/auth/v1",
   ownerUserId: "f54b7902-ed45-4d94-bf3b-edf99cb7ea3e",
   clientId: "test-public-client-id",
+  resourceAudience: "https://irndyfldacwobzfkmxss.supabase.co/functions/v1/kifaa-mcp",
 };
 const now = 1_800_000_000;
 
 function validClaims(aal: "aal1" | "aal2" = "aal1") {
   return {
     iss: expected.issuer,
-    aud: "authenticated",
+    aud: expected.resourceAudience,
     role: "authenticated",
     sub: expected.ownerUserId,
     client_id: expected.clientId,
@@ -21,7 +22,7 @@ function validClaims(aal: "aal1" | "aal2" = "aal1") {
   };
 }
 
-Deno.test("accepts owner token at AAL1 for non-sensitive-only tier", () => {
+Deno.test("accepts exact KIFAA resource audience at AAL1 for non-sensitive-only tier", () => {
   assertEquals(validateOAuthClaims(validClaims("aal1"), expected, now), {
     sub: expected.ownerUserId,
     client_id: expected.clientId,
@@ -35,7 +36,9 @@ Deno.test("accepts AAL2 identity without elevating AAL1", () => {
 
 for (const [name, mutate] of [
   ["wrong issuer", (c: Record<string, unknown>) => c.iss = "https://attacker.invalid/auth/v1"],
-  ["wrong audience", (c: Record<string, unknown>) => c.aud = "anon"],
+  ["generic Supabase authenticated audience", (c: Record<string, unknown>) => c.aud = "authenticated"],
+  ["wrong resource audience", (c: Record<string, unknown>) => c.aud = "https://other.example/mcp"],
+  ["audience array containing KIFAA and another resource", (c: Record<string, unknown>) => c.aud = [expected.resourceAudience, "https://other.example/mcp"]],
   ["wrong role", (c: Record<string, unknown>) => c.role = "service_role"],
   ["wrong owner", (c: Record<string, unknown>) => c.sub = "00000000-0000-0000-0000-000000000000"],
   ["wrong OAuth client", (c: Record<string, unknown>) => c.client_id = "another-client"],
