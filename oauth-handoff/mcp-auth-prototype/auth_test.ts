@@ -65,7 +65,19 @@ for (const [name, mutate] of [
   });
 }
 
-Deno.test("rejects missing Supabase Auth session ID", () => {\n  const claims = validClaims() as Record<string, unknown>;\n  delete claims.session_id;\n  assertEquals(validateOAuthClaims(claims, expected, now), null);\n});\n\nDeno.test("rejects malformed Supabase Auth session ID", () => {\n  const claims = validClaims() as Record<string, unknown>;\n  claims.session_id = "not-a-uuid";\n  assertEquals(validateOAuthClaims(claims, expected, now), null);\n});\n\nDeno.test("rejects invalid current-time input", () => {
+Deno.test("rejects missing Supabase Auth session ID", () => {
+  const claims = validClaims() as Record<string, unknown>;
+  delete claims.session_id;
+  assertEquals(validateOAuthClaims(claims, expected, now), null);
+});
+
+Deno.test("rejects malformed Supabase Auth session ID", () => {
+  const claims = validClaims() as Record<string, unknown>;
+  claims.session_id = "not-a-uuid";
+  assertEquals(validateOAuthClaims(claims, expected, now), null);
+});
+
+Deno.test("rejects invalid current-time input", () => {
   assertEquals(validateOAuthClaims(validClaims(), expected, Number.NaN), null);
 });
 
