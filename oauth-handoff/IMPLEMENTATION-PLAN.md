@@ -108,3 +108,21 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Continue to treat resource-specific audience binding, live Supabase token claims, and MCP session binding as separate unresolved security gates.
 
 **Status:** implementation and tests committed and verified by GitHub Actions run #9. The preceding test commit's run #8 failed at the test step; after correcting the Bearer-regex escaping, run #9 passed all steps. A later documentation-only commit did not trigger CI because the workflow path filter excludes documentation files. No deployment, Supabase change, Vault change, OAuth client registration, or consent-page change. No deployment, Supabase change, Vault change, OAuth client registration, or consent-page change.
+
+
+## Stage H2.7 — Resource-specific audience binding
+
+- [x] Confirm MCP authorization requirements: access tokens must be intended for the MCP resource; generic authenticated-user tokens are insufficient.
+- [x] Confirm Supabase Custom Access Token Hooks run for OAuth token issuance and can customize `aud` based on the OAuth `client_id`.
+- [x] Add an explicit `resourceAudience` requirement to the isolated claim validator.
+- [x] Reject the generic `authenticated` audience, a different resource URI, and multi-audience values; require one exact resource audience.
+- [x] Configure the prototype to require `KIFAA_MCP_RESOURCE_URI` at runtime rather than silently hard-coding or inferring an audience.
+- [x] Add adversarial tests for generic, wrong, and multi-audience claims.
+- [ ] Confirm the canonical resource URI and exact audience claim using a real token issued by the registered KIFAA OAuth client.
+- [ ] Configure and test a Supabase Custom Access Token Hook for that client only; preserve default claims for all other clients and authentication methods.
+- [ ] Verify authorization-code and refresh-token issuance both preserve the exact KIFAA audience.
+- [ ] Confirm MCP client sends the resource indicator and validate the protected-resource discovery contract.
+- [ ] Add MCP protocol tests and session-to-identity binding.
+- [ ] Independent security review before deployment.
+
+**Implementation boundary:** the prototype expects the canonical MCP URL currently documented for KIFAA (`https://irndyfldacwobzfkmxss.supabase.co/functions/v1/kifaa-mcp`) to be supplied as `KIFAA_MCP_RESOURCE_URI`. This is a configuration expectation, not evidence that Supabase has issued such a token. Supabase's documented Custom Access Token Hook provides a potential way to set the audience for a specific OAuth client. No hook, database function, OAuth client, Edge Function, Vault credential, or production setting has been changed. A live token must prove the claim before this gate can be marked complete.
