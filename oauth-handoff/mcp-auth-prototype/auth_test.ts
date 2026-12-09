@@ -40,12 +40,17 @@ for (const [name, mutate] of [
   ["wrong owner", (c: Record<string, unknown>) => c.sub = "00000000-0000-0000-0000-000000000000"],
   ["wrong OAuth client", (c: Record<string, unknown>) => c.client_id = "another-client"],
   ["expired token", (c: Record<string, unknown>) => c.exp = now],
+  ["string expiry", (c: Record<string, unknown>) => c.exp = String(now + 300)],
+  ["non-finite expiry", (c: Record<string, unknown>) => c.exp = Number.POSITIVE_INFINITY],
   ["future issued-at", (c: Record<string, unknown>) => c.iat = now + 61],
+  ["string issued-at", (c: Record<string, unknown>) => c.iat = String(now - 30)],
+  ["non-finite issued-at", (c: Record<string, unknown>) => c.iat = Number.NaN],
   ["future not-before", (c: Record<string, unknown>) => c.nbf = now + 61],
+  ["string not-before", (c: Record<string, unknown>) => c.nbf = String(now - 1)],
+  ["non-finite not-before", (c: Record<string, unknown>) => c.nbf = Number.POSITIVE_INFINITY],
   ["unsupported assurance", (c: Record<string, unknown>) => c.aal = "aal3"],
   ["missing assurance", (c: Record<string, unknown>) => delete c.aal],
   ["missing expiry", (c: Record<string, unknown>) => delete c.exp],
-  ["string expiry", (c: Record<string, unknown>) => c.exp = String(now + 300)],
 ] as const) {
   Deno.test(`rejects ${name}`, () => {
     const claims = validClaims() as Record<string, unknown>;
@@ -53,6 +58,10 @@ for (const [name, mutate] of [
     assertEquals(validateOAuthClaims(claims, expected, now), null);
   });
 }
+
+Deno.test("rejects invalid current-time input", () => {
+  assertEquals(validateOAuthClaims(validClaims(), expected, Number.NaN), null);
+});
 
 Deno.test("rejects missing bearer header", () => {
   assertEquals(extractBearerToken(null), null);
