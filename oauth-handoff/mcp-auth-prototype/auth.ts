@@ -9,6 +9,8 @@ export type VerifiedOAuthIdentity = {
   sub: string;
   client_id: string;
   aal: "aal1" | "aal2";
+  auth_session_id: string;
+  exp: number;
 };
 
 export function validateOAuthClaims(
@@ -31,11 +33,15 @@ export function validateOAuthClaims(
     if (claims.nbf > nowSeconds + 60) return null;
   }
   if (claims.aal !== "aal1" && claims.aal !== "aal2") return null;
+  // Supabase session_id ties refreshed access tokens to the same Auth session.
+  if (typeof claims.session_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(claims.session_id)) return null;
 
   return {
     sub: claims.sub,
     client_id: claims.client_id,
     aal: claims.aal,
+    auth_session_id: claims.session_id,
+    exp: claims.exp,
   };
 }
 
