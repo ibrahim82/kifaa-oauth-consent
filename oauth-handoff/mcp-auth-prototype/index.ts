@@ -12,6 +12,7 @@ import {
 } from "./discovery.ts";
 
 // Isolated prototype only. Do not deploy or attach until separately reviewed.
+// HTTP serving is stateless; every inbound MCP request passes JWT verification below.
 // Deliberately no service-role key, database client, personal-data tools, or action RPCs.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
