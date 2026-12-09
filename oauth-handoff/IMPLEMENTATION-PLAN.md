@@ -209,3 +209,6 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Independent security review before deployment.
 
 **Boundary:** branch-only. The production entrypoint now delegates to the shared handler, but nothing has been deployed. JWT end-to-end tests use a locally generated RS256 key and Supabase-shaped claims; they prove wrapper integration and fail-closed behavior, not Supabase's live OAuth issuance, its deployed Edge Function routing, or production readiness. No Supabase migration, OAuth client registration, hook activation, Vault credential, live gateway change, or deployment was performed. The session-binding helper and SQL template remain dormant.
+
+
+**H2.12 verification note (2026-12-09):** The first CI attempt, run #51 (ID 48246680109), stopped during test-module type-checking because the new JWT fixture accessed optional claims without a declared JWT payload type. That fixture was rebuilt with the JWTPayload type, its SSE frame parsing was corrected, and the CI workflow now type-checks the extracted handler. Follow-up commits have not produced a new Actions run, so the corrected implementation remains **unverified by CI**. Do not mark H2.12 complete until a fresh run passes all tests and type-checks.
