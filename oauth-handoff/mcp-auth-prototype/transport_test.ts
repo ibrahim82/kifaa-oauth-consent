@@ -18,6 +18,13 @@ function createTestHandler() {
   });
 }
 
+async function readSsePayload(response: Response): Promise<Record<string, unknown>> {
+  const body = await response.text();
+  const dataLine = body.split(/\\r?\\n/).find((line) => line.startsWith("data: "));
+  if (!dataLine) throw new Error("Expected an MCP SSE data frame.");
+  return JSON.parse(dataLine.slice("data: ".length));
+}
+
 function post(body: unknown, protocolVersion?: string): Request {
   const headers = new Headers({
     "content-type": "application/json",
@@ -47,7 +54,7 @@ Deno.test("initialize and subsequent tool call work without an MCP session ID", 
 
     assertEquals(initialize.status, 200);
     assertEquals(initialize.headers.get("mcp-session-id"), null);
-    const initialized = await initialize.json();
+    const initialized = await readSsePayload(initialize);
     assertEquals(initialized.jsonrpc, "2.0");
     assertEquals(initialized.id, 1);
     assert(initialized.result?.protocolVersion);
@@ -68,7 +75,7 @@ Deno.test("initialize and subsequent tool call work without an MCP session ID", 
 
     assertEquals(toolCall.status, 200);
     assertEquals(toolCall.headers.get("mcp-session-id"), null);
-    const result = await toolCall.json();
+    const result = await readSsePayload(toolCall);
     assertEquals(result.jsonrpc, "2.0");
     assertEquals(result.id, 2);
     assertEquals(result.result?.content?.[0]?.text, "pong");
