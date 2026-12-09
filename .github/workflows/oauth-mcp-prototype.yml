@@ -2,6 +2,7 @@ name: OAuth MCP prototype checks
 # Transport tests verify stateless Streamable HTTP without MCP session IDs.
 # The legacy transport test parses its Server-Sent Events response frames.
 # CI checks the typed SSE protocol test against the exact SDK version.
+# SSE parsing normalizes CRLF and LF frame boundaries.
 
 on:
   push:
