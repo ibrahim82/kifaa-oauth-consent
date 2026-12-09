@@ -124,6 +124,17 @@ Deno.test("rejects expired, revoked, and missing sessions", async () => {
   );
 });
 
+Deno.test("rejects a stored binding after its database expiry", async () => {
+  const store = new MemoryStore();
+  await bindMcpSession("mcp-session-id-expired-row", identity, resource, store, now);
+  const hash = await hashMcpSessionId("mcp-session-id-expired-row");
+  store.rows.get(hash)!.expires_at = new Date((now - 1) * 1000).toISOString();
+  assertEquals(
+    await verifyMcpSessionBinding("mcp-session-id-expired-row", identity, resource, store, now),
+    false,
+  );
+});
+
 Deno.test("rejects malformed session IDs and non-HTTPS resource URIs", async () => {
   const store = new MemoryStore();
   assertEquals(await bindMcpSession("short", identity, resource, store, now), false);
