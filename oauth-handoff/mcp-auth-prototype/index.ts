@@ -4,7 +4,12 @@ import { z } from "npm:zod@^4.3.6";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { extractBearerToken } from "./auth.ts";
 import { verifyAccessTokenClaims } from "./verification.ts";
-import { bearerChallenge, metadataPathMatches, metadataUrlForResource, protectedResourceMetadata } from "./discovery.ts";
+import {
+  bearerChallenge,
+  metadataPathMatches,
+  metadataUrlForResource,
+  protectedResourceMetadata,
+} from "./discovery.ts";
 
 // Isolated prototype only. Do not deploy or attach until separately reviewed.
 // Deliberately no service-role key, database client, personal-data tools, or action RPCs.
@@ -84,11 +89,37 @@ const handler = createMcpHandler(() => {
 });
 
 Deno.serve(async (request) => {
+  // This explicit function subroute is served by the same Edge Function.
+  // It is advertised in WWW-Authenticate, so clients need not guess a
+  // host-root well-known route on Supabase's shared project domain.
+  if (metadataPathMatches(request.url, MCP_RESOURCE_AUDIENCE)) {
+    if (request.method !== "GET") {
+      return new Response("Method Not Allowed", {
+        status: 405,
+        headers: { "Allow": "GET", "Cache-Control": "public, max-age=300" },
+      });
+    }
+    return Response.json(RESOURCE_METADATA, {
+      status: 200,
+      headers: {
+        "Cache-Control": "public, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
   const identity = await verifyOAuthAccessToken(request);
   if (!identity) {
     return Response.json(
       { error: "Unauthorized", message: "A valid KIFAA owner Supabase OAuth access token for this resource is required." },
-      { status: 401, headers: { "WWW-Authenticate": bearerChallenge(METADATA_URL),\n          "Cache-Control": "no-store",\n          "Vary": "Authorization" } },
+      {
+        status: 401,
+        headers: {
+          "WWW-Authenticate": bearerChallenge(METADATA_URL),
+          "Cache-Control": "no-store",
+          "Vary": "Authorization",
+        },
+      },
     );
   }
 
