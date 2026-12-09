@@ -199,7 +199,7 @@ async function callback(request: Request) {
   const { data: verified, error: verifyError } = await tokenVerifier.auth.getClaims(tokenSet.access_token);
   const claims = verified?.claims as Record<string, unknown> | undefined;
   const nowSeconds = Math.floor(Date.now() / 1000);
-  const expectedIssuer = new URL("/auth/v1", SUPABASE_URL).toString().replace(/\\/$/, "");
+  const expectedIssuer = new URL("/auth/v1", SUPABASE_URL).toString().replace(/\/$/, "");
   if (verifyError || !claims ||
       claims.iss !== expectedIssuer ||
       claims.aud !== MCP_SERVER_URL ||
