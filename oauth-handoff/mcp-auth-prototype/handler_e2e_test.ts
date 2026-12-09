@@ -171,3 +171,28 @@ Deno.test("AAL1 remains accepted only for the registered non-sensitive status to
     await app.close();
   }
 });
+
+Deno.test("a later MCP request without its own bearer is rejected after successful initialize", async () => {
+  const app = createKifaaMcpHandler(expected, verifier, () => now);
+  try {
+    const jwt = await token();
+    const initialize = await app.fetch(mcpPost({
+      jsonrpc: "2.0", id: 1, method: "initialize",
+      params: {
+        protocolVersion: "2025-11-25",
+        capabilities: {},
+        clientInfo: { name: "kifaa-e2e", version: "0.1.0" },
+      },
+    }, jwt));
+    assertEquals(initialize.status, 200);
+
+    const laterCall = await app.fetch(mcpPost({
+      jsonrpc: "2.0", id: 2, method: "tools/call",
+      params: { name: "get_kifaa_public_status", arguments: {} },
+    }, undefined, "2025-11-25"));
+    assertEquals(laterCall.status, 401);
+    assert(laterCall.headers.get("www-authenticate")?.includes("oauth-protected-resource"));
+  } finally {
+    await app.close();
+  }
+});
