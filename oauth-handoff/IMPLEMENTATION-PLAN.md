@@ -170,6 +170,7 @@ No Edge Function was modified or deployed during this inspection.
 - [x] Add a SQL template for a service-role-only session binding table with RLS enabled/forced, unique hashed session IDs, atomic first-bind/upsert, bounded eight-hour lifetime, and delayed cleanup.
 - [x] Restrict table and RPC privileges to `service_role`; use SECURITY INVOKER and an empty search path for database functions.
 - [x] Extend CI to run and type-check session-binding tests and trigger on the SQL template.
+- [x] Confirm GitHub Actions run #32 (ID 48244050012) passed: all Deno tests, MCP prototype type-check, OAuth handoff Edge Function type-check, all test-module type-checks, and the standalone session-binding helper type-check.
 - [ ] Test SQL behavior, privileges, RLS, and concurrent atomic binds in an isolated Supabase branch/local database. The SQL template has not been applied.
 - [ ] Select and verify the MCP transport runtime before wiring the adapter. A durable identity table does not restore the SDK's in-memory stateful transport across Edge Function isolates.
 - [ ] Prefer stateless MCP on Supabase Edge Functions for the current status-only prototype if the exact SDK version supports it; otherwise move stateful transport to a runtime with supported transport-state continuity.
