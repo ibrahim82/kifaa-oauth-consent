@@ -85,3 +85,18 @@ No current tool is approved for OAuth AAL1 exposure in its present implementatio
 - `propose_memory`: writes personal memory candidates. Keep denied for OAuth AAL1; require the separate AAL2 and memory-consent controls.
 
 The existing endpoint uses a shared bearer token and a service-role client with a configured owner UUID; it does not authenticate the OAuth caller. Consequently, **zero existing tools are safe to expose to OAuth AAL1 as-is**. This review did not change or deploy the Edge Function.
+
+
+## Staging consent UI (branch-only)
+
+A separate static page has been added at `/oauth/staging-consent/index.html`.
+
+- It is hard-wired to the isolated Supabase staging project `obpvkqhlhtaahrvncmkw`; it does not point to the production Trust Gateway project.
+- It requires an authenticated Supabase session and checks for AAL2 before displaying authorization details or submitting Approve/Deny.
+- It displays the OAuth client name, redirect URI, and requested scopes returned by Supabase Auth.
+- It does not store the publishable key in localStorage, and it contains no service-role key, client secret, bearer token, or refresh token.
+- It does not deploy itself, enable OAuth Server, register a client, or alter any live configuration.
+
+**Before use:** publish the branch page to an isolated staging URL (or deploy it through a separately approved hosting step), configure the staging Supabase Site URL and redirect allowlist to that exact URL, create the staging owner Auth account, and enroll/verify TOTP. The current GitHub Pages URL in the page is a proposed path, not confirmation that this branch has been published or that GitHub Pages serves feature branches.
+
+The page is a static UI scaffold and still requires a browser test against a registered staging OAuth client. Do not register the client or change Supabase Auth settings until the hosting URL and OAuth callback contract have been confirmed.
