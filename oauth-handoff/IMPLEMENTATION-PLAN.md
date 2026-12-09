@@ -143,3 +143,19 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Register no OAuth client and apply no hook/migration until branch review and a separately approved live test.
 
 **Boundary:** all changes in this stage are source-only on `feature/kifaa-oauth-handoff`. The live Supabase project, deployed functions, existing consent page, OAuth client registrations, Custom Access Token Hook, and Anthropic Vault remain unchanged. The handoff callback now validates the token and stops; it intentionally does not create a Vault credential.
+
+
+## Stage H2.9 — Protected Resource Metadata discovery (branch-only)
+
+- [x] Add a function-scoped Protected Resource Metadata endpoint at `<MCP resource URL>/.well-known/oauth-protected-resource`.
+- [x] Return the exact MCP resource identifier, the Supabase Auth issuer, and Bearer-header support.
+- [x] Advertise the metadata endpoint through `WWW-Authenticate: Bearer resource_metadata="..."` on 401 responses.
+- [x] Serve metadata without requiring an access token; reject non-GET methods on the metadata route.
+- [x] Add unit tests for metadata URL construction, exact route matching, metadata contents, challenge formatting, and HTTPS-only validation.
+- [x] Extend CI to type-check the discovery test module.
+- [ ] Verify the Supabase Edge Function gateway preserves and routes the nested metadata path in a deployed test. This remains unverified because no deployment is authorized.
+- [ ] Implement durable MCP session-to-identity binding. Do not use an in-memory map: Edge Function instances can be replaced or requests can reach different instances. The next design must specify a private, service-only persistence mechanism, atomic first-bind semantics, expiry/cleanup, and behavior for missing or changed session IDs.
+- [ ] Add protocol-level tests for metadata discovery, invalid-token 401 challenge, successful static tool call, and session binding.
+- [ ] Independent security review before deployment.
+
+**Boundary:** source-only changes on `feature/kifaa-oauth-handoff`. No Supabase database table, function, secret, OAuth client, deployed Edge Function, Vault credential, or live setting was changed. CI has not yet been run for H2.9. The endpoint is not production-ready until nested-path routing and durable session binding are verified.
