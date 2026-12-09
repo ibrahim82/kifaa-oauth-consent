@@ -25,6 +25,7 @@ async function signedToken() {
     role: "authenticated",
     client_id: expected.clientId,
     aal: "aal1",
+    session_id: "9bdb7e1b-2d85-4f89-a3b5-4cbb37a21c44",
   })
     .setProtectedHeader({ alg: "RS256", kid: "kifaa-test-key" })
     .setIssuer(expected.issuer)
@@ -51,6 +52,8 @@ Deno.test("accepts a correctly signed Supabase-shaped test JWT", async () => {
     sub: expected.ownerUserId,
     client_id: expected.clientId,
     aal: "aal1",
+    auth_session_id: "9bdb7e1b-2d85-4f89-a3b5-4cbb37a21c44",
+    exp: now + 300,
   });
 });
 
@@ -71,6 +74,7 @@ Deno.test("rejects a JWT with a tampered payload", async () => {
     role: "authenticated",
     client_id: expected.clientId,
     aal: "aal1",
+    session_id: "9bdb7e1b-2d85-4f89-a3b5-4cbb37a21c44",
     iat: now - 10,
     exp: now + 300,
   })).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
