@@ -86,7 +86,7 @@ const handler = createMcpHandler(() => {
   );
 
   return server;
-}, { legacy: "stateless" });
+}, { legacy: "stateless", responseMode: "json" });
 
 Deno.serve(async (request) => {
   // This explicit function subroute is served by the same Edge Function.
