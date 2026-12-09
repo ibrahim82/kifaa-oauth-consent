@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { SignJWT, jwtVerify } from "npm:jose@^6.1.0";
+import { SignJWT, jwtVerify, type JWTPayload } from "npm:jose@^6.1.0";
 import { createKifaaMcpHandler } from "./handler.ts";
 
 const now = 1_800_000_000;
@@ -16,32 +16,9 @@ const { privateKey, publicKey } = await crypto.subtle.generateKey(
   true,
   ["sign", "verify"],
 );
-mport { assert, assertEquals } from "jsr:@std/assert@1";
-import { SignJWT, jwtVerify } from "npm:jose@^6.1.0";
-import { createKifaaMcpHandler } from "./handler.ts";
 
-const now = 1_800_000_000;
-const expected = {
-  issuer: "https://irndyfldacwobzfkmxss.supabase.co/auth/v1",
-  ownerUserId: "f54b7902-ed45-4d94-bf3b-edf99cb7ea3e",
-  clientId: "test-public-client-id",
-  resourceAudience: "https://irndyfldacwobzfkmxss.supabase.co/functions/v1/kifaa-mcp",
-  authorizationServer: "https://irndyfldacwobzfkmxss.supabase.co/auth/v1",
-};
-
-const { privateKey, publicKey } = await crypto.subtle.generateKey(
-  { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
-  true,
-  ["sign", "verify"],
-);
-const publicJwk = await exportJWK(publicKey);
-publicJwk.kid = "kifaa-e2e-test";
-publicJwk.alg = "RS256";
-publicJwk.use = "sig";
-
-type Overrides = Record<string, unknown>;
-async function token(overrides: Overrides = {}) {
-  const claims: Record<string, unknown> = {
+async function token(overrides: Record<string, unknown> = {}) {
+  const claims: JWTPayload = {
     role: "authenticated",
     client_id: expected.clientId,
     aal: "aal1",
@@ -49,7 +26,7 @@ async function token(overrides: Overrides = {}) {
     ...overrides,
   };
   return await new SignJWT(claims)
-    .setProtectedHeader({ alg: "RS256", kid: "kifaa-e2e-test" })
+    .setProtectedHeader({ alg: "RS256" })
     .setIssuer(typeof claims.iss === "string" ? claims.iss : expected.issuer)
     .setAudience(typeof claims.aud === "string" ? claims.aud : expected.resourceAudience)
     .setSubject(typeof claims.sub === "string" ? claims.sub : expected.ownerUserId)
@@ -81,7 +58,7 @@ function mcpPost(body: unknown, bearer?: string, protocolVersion?: string) {
 
 async function readSsePayload(response: Response) {
   const body = await response.text();
-  const dataLine = body.replaceAll("\\r", "").split("\\n").find((line) => line.startsWith("data: "));
+  const dataLine = body.replaceAll("\r", "").split("\n").find((line) => line.startsWith("data: "));
   if (!dataLine) throw new Error("Expected an MCP SSE data frame.");
   return JSON.parse(dataLine.slice("data: ".length));
 }
