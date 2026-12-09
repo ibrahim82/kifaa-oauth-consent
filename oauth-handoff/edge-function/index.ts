@@ -211,60 +211,11 @@ async function callback(request: Request) {
     return html("Supabase issued a token that does not meet KIFAA's verified identity and resource policy. No Vault credential was created.", 403);
   }
 
-  // Option B: AAL1 may only reach the isolated non-sensitive prototype.
-  // This callback never grants or upgrades AAL; sensitive tools remain denied.
-  const expiresAt = new Date(Date.now() + tokenSet.expires_in * 1000).toISOString();
-  const vaultResponse = await fetch(CREDENTIALS_URL, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": ANTHROPIC_API_KEY,
-      "anthropic-version": ANTHROPIC_VERSION,
-      "anthropic-beta": BETA,
-    },
-    body: JSON.stringify({
-      display_name: "KIFAA Trust Gateway",
-      auth: {
-        type: "mcp_oauth",
-        mcp_server_url: MCP_SERVER_URL,
-        access_token: tokenSet.access_token,
-        expires_at: expiresAt,
-        refresh: {
-          token_endpoint: TOKEN_URL,
-          client_id: OAUTH_CLIENT_ID,
-          refresh_token: tokenSet.refresh_token,
-          scope: transaction.scope,
-          token_endpoint_auth: { type: "none" },
-        },
-      },
-    }),
-  });
+  // Deliberately stop before Vault creation. The MCP endpoint is not yet
+  // production-ready: protected-resource discovery and protocol/session
+  // binding remain unresolved. Do not register a credential against it yet.
+  return html("OAuth code exchange and token verification passed. Vault credential creation is intentionally disabled until the MCP OAuth endpoint passes its separate security and discovery review.");
 
-  if (!vaultResponse.ok) return html("Claude Vault credential creation failed. No token values were displayed.", 502);
-  const credential = await vaultResponse.json();
-
-  const validateResponse = await fetch(
-    `https://api.anthropic.com/v1/vaults/${encodeURIComponent(ANTHROPIC_VAULT_ID)}/credentials/${encodeURIComponent(credential.id)}/mcp_oauth_validate`,
-    {
-      method: "POST",
-      headers: {
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "anthropic-beta": BETA,
-      },
-    },
-  );
-
-  if (!validateResponse.ok) {
-    return html("Vault credential was created, but live validation did not complete. Keep it unattached and investigate.", 502);
-  }
-
-  const validation = await validateResponse.json();
-  if (validation.status !== "valid") {
-    return html("Vault validation did not return valid. Keep this credential unattached and investigate.", 502);
-  }
-
-  return html("OAuth credential created and validated. Do not enable personal-data tools or change the live gateway until the separate MCP JWT authorization review is complete.");
 }
 
 Deno.serve(async (request) => {
