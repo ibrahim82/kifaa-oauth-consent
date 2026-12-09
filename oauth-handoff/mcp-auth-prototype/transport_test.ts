@@ -1,5 +1,5 @@
 import { assertEquals, assert } from "jsr:@std/assert@1";
-import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@2.5.0";
+import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@2.4.0";
 import { z } from "npm:zod@4.3.6";
 
 // Exercise the exact SDK entry used by the Edge Function. The 2025-era
