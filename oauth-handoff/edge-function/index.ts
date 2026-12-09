@@ -180,7 +180,7 @@ async function callback(request: Request) {
   const tokenSet = await tokenResponse.json();
   if (typeof tokenSet.access_token !== "string" ||
       typeof tokenSet.refresh_token !== "string" ||
-      typeof tokenSet.expires_in !== "number" ||
+      typeof tokenSet.expires_in !== "number" || !Number.isFinite(tokenSet.expires_in) ||
       tokenSet.expires_in <= 0) {
     return html("Supabase did not return the required access and refresh tokens. No Vault credential was created.", 502);
   }
