@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@^2.0.0";
+import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@2.5.0";
 import { z } from "npm:zod@^4.3.6";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { extractBearerToken } from "./auth.ts";
@@ -86,7 +86,7 @@ const handler = createMcpHandler(() => {
   );
 
   return server;
-});
+}, { legacy: "stateless" });
 
 Deno.serve(async (request) => {
   // This explicit function subroute is served by the same Edge Function.
