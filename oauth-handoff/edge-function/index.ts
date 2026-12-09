@@ -48,7 +48,7 @@ function html(message: string, status = 200) {
   })[c]!);
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>KIFAA OAuth</title><body style="font:16px system-ui;max-width:38rem;margin:4rem auto;padding:1rem"><h1>KIFAA OAuth handoff</h1><p>${safe}</p></body></html>`,
-    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
+    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" } },
   );
 }
 
@@ -137,6 +137,8 @@ async function start(request: Request) {
   authorize.searchParams.set("code_challenge", challenge);
   authorize.searchParams.set("code_challenge_method", "S256");
   if (OAUTH_SCOPE) authorize.searchParams.set("scope", OAUTH_SCOPE);
+  // RFC 8707 resource indicator: bind the authorization grant to this MCP server.
+  authorize.searchParams.set("resource", MCP_SERVER_URL);
 
   return json({ authorize_url: authorize.toString(), expires_in: TRANSACTION_TTL_SECONDS }, 200, corsHeaders);
 }
@@ -174,6 +176,8 @@ async function callback(request: Request) {
       client_id: OAUTH_CLIENT_ID,
       redirect_uri: OAUTH_REDIRECT_URI,
       code_verifier: transaction.code_verifier,
+      // RFC 8707 requires the same resource indicator at the token endpoint.
+      resource: MCP_SERVER_URL,
     }),
   });
 
@@ -187,6 +191,28 @@ async function callback(request: Request) {
     return html("Supabase did not return the required access and refresh tokens. No Vault credential was created.", 502);
   }
 
+  // Verify the provider-issued token cryptographically and enforce the exact
+  // KIFAA resource/owner/client binding before any Vault operation.
+  const tokenVerifier = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: verified, error: verifyError } = await tokenVerifier.auth.getClaims(tokenSet.access_token);
+  const claims = verified?.claims as Record<string, unknown> | undefined;
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const expectedIssuer = new URL("/auth/v1", SUPABASE_URL).toString().replace(/\\/$/, "");
+  if (verifyError || !claims ||
+      claims.iss !== expectedIssuer ||
+      claims.aud !== MCP_SERVER_URL ||
+      claims.sub !== OWNER_USER_ID ||
+      claims.client_id !== OAUTH_CLIENT_ID ||
+      claims.role !== "authenticated" ||
+      typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= nowSeconds ||
+      (claims.aal !== "aal1" && claims.aal !== "aal2")) {
+    return html("Supabase issued a token that does not meet KIFAA's verified identity and resource policy. No Vault credential was created.", 403);
+  }
+
+  // Option B: AAL1 may only reach the isolated non-sensitive prototype.
+  // This callback never grants or upgrades AAL; sensitive tools remain denied.
   const expiresAt = new Date(Date.now() + tokenSet.expires_in * 1000).toISOString();
   const vaultResponse = await fetch(CREDENTIALS_URL, {
     method: "POST",
