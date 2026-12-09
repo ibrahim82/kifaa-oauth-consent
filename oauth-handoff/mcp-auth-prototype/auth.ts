@@ -2,6 +2,7 @@ export type OAuthExpected = {
   issuer: string;
   ownerUserId: string;
   clientId: string;
+  resourceAudience: string;
 };
 
 export type VerifiedOAuthIdentity = {
@@ -17,7 +18,9 @@ export function validateOAuthClaims(
 ): VerifiedOAuthIdentity | null {
   if (!Number.isFinite(nowSeconds)) return null;
   if (claims.iss !== expected.issuer) return null;
-  if (claims.aud !== "authenticated") return null;
+  // Require one exact resource audience. Do not accept Supabase's generic
+  // "authenticated" audience or a multi-audience token for this MCP server.
+  if (claims.aud !== expected.resourceAudience) return null;
   if (claims.role !== "authenticated") return null;
   if (claims.sub !== expected.ownerUserId) return null;
   if (claims.client_id !== expected.clientId) return null;
