@@ -96,3 +96,15 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Independent security review before deployment.
 
 **Security boundary:** the RS256 tests use a generated local test key and demonstrate signature tampering rejection in the isolated verifier wrapper. They do not prove Supabase's live JWKS, actual OAuth token claims, or the deployed MCP protocol. The Edge Function remains an undeployed prototype.
+
+## Stage H2.6 — Harden JWT time-claim validation
+
+- [x] Reject an invalid/non-finite clock input.
+- [x] Require `exp` and `iat` to be finite numeric values; retain expiry and future-issued-at checks.
+- [x] If `nbf` is present, require a finite numeric value and reject values beyond the configured 60-second clock-skew allowance.
+- [x] Add adversarial tests for string and non-finite `exp`, `iat`, and `nbf` values, plus invalid clock input.
+- [ ] Confirm the H2.6 GitHub Actions run passes before marking this stage verified.
+- [ ] Do not add an arbitrary maximum token age/lifetime without confirming the provider contract and an explicit policy.
+- [ ] Continue to treat resource-specific audience binding, live Supabase token claims, and MCP session binding as separate unresolved security gates.
+
+**Status:** implementation and tests committed to the feature branch. CI result is not yet confirmed. No deployment, Supabase change, Vault change, OAuth client registration, or consent-page change.
