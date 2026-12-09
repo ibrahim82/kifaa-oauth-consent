@@ -19,6 +19,7 @@ function validClaims(aal: "aal1" | "aal2" = "aal1") {
     exp: now + 300,
     iat: now - 30,
     aal,
+    session_id: "9bdb7e1b-2d85-4f89-a3b5-4cbb37a21c44",
   };
 }
 
@@ -27,6 +28,8 @@ Deno.test("accepts exact KIFAA resource audience at AAL1 for non-sensitive-only 
     sub: expected.ownerUserId,
     client_id: expected.clientId,
     aal: "aal1",
+    auth_session_id: "9bdb7e1b-2d85-4f89-a3b5-4cbb37a21c44",
+    exp: now + 300,
   });
 });
 
@@ -62,7 +65,7 @@ for (const [name, mutate] of [
   });
 }
 
-Deno.test("rejects invalid current-time input", () => {
+Deno.test("rejects missing Supabase Auth session ID", () => {\n  const claims = validClaims() as Record<string, unknown>;\n  delete claims.session_id;\n  assertEquals(validateOAuthClaims(claims, expected, now), null);\n});\n\nDeno.test("rejects malformed Supabase Auth session ID", () => {\n  const claims = validClaims() as Record<string, unknown>;\n  claims.session_id = "not-a-uuid";\n  assertEquals(validateOAuthClaims(claims, expected, now), null);\n});\n\nDeno.test("rejects invalid current-time input", () => {
   assertEquals(validateOAuthClaims(validClaims(), expected, Number.NaN), null);
 });
 
