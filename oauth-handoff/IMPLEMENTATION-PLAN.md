@@ -188,7 +188,7 @@ No Edge Function was modified or deployed during this inspection.
 - [x] Set `legacy: "stateless"` explicitly rather than relying on the SDK default.
 - [x] Add protocol tests that initialize without receiving `MCP-Session-Id`, then call a tool without sending any session header.
 - [x] Confirm GitHub Actions run #47 (ID 48245209241) passed all 47 tests and all type-check steps, including the stateless Streamable HTTP protocol test.
-- [ ] Add an authenticated end-to-end request test proving that every MCP HTTP request independently revalidates the Supabase JWT and that missing/invalid tokens receive the protected-resource 401 challenge.
+- [x] Add an authenticated end-to-end request test proving that every MCP HTTP request independently revalidates the Supabase JWT and that missing/invalid tokens receive the protected-resource 401 challenge.
 - [ ] Verify the pinned SDK and Edge Function runtime compatibility in an isolated deployment before any live cutover.
 - [ ] Independent security review before deployment.
 
@@ -204,11 +204,11 @@ No Edge Function was modified or deployed during this inspection.
 - [x] Verify missing bearer, invalid signature, wrong issuer/audience/owner/client/role, expiry, future iat/nbf, malformed Auth session ID, and unsupported AAL fail closed with HTTP 401.
 - [x] Verify the 401 response carries the exact `WWW-Authenticate` protected-resource metadata challenge and `Cache-Control: no-store`.
 - [x] Verify AAL1 remains limited to the static non-sensitive status tool; no personal-data or action tools are registered.
-- [ ] Confirm GitHub Actions passes all tests and type-checks for the H2.12 commit.
+- [x] Confirm GitHub Actions run #57 (ID 48247006004) passed all 62 tests and all type-check steps, including the authenticated HTTP handler, OAuth handoff Edge Function, and dormant session-binding helper.
 - [ ] Verify actual Supabase OAuth-issued JWT claims and deployed Edge Function nested-path routing in an isolated deployment before any live cutover.
 - [ ] Independent security review before deployment.
 
 **Boundary:** branch-only. The production entrypoint now delegates to the shared handler, but nothing has been deployed. JWT end-to-end tests use a locally generated RS256 key and Supabase-shaped claims; they prove wrapper integration and fail-closed behavior, not Supabase's live OAuth issuance, its deployed Edge Function routing, or production readiness. No Supabase migration, OAuth client registration, hook activation, Vault credential, live gateway change, or deployment was performed. The session-binding helper and SQL template remain dormant.
 
 
-**H2.12 verification note (2026-12-09):** The first CI attempt, run #51 (ID 48246680109), stopped during test-module type-checking because the new JWT fixture accessed optional claims without a declared JWT payload type. That fixture was rebuilt with the JWTPayload type, its SSE frame parsing was corrected, and the CI workflow now type-checks the extracted handler. Follow-up commits have not produced a new Actions run, so the corrected implementation remains **unverified by CI**. Do not mark H2.12 complete until a fresh run passes all tests and type-checks.
+**H2.12 verification note (2026-12-09):** The first CI attempt, run #51 (ID 48246680109), stopped during test-module type-checking because the new JWT fixture accessed optional claims without a declared JWT payload type. The fixture and SSE parsing were corrected. GitHub Actions run #57 (ID 48247006004), on source commit `5adf95339f2ef7db1056cb6fd403619f74e1dbff`, then passed: **62 tests passed, 0 failed**, and all five workflow steps succeeded, including test execution and all type-check steps. This verifies the branch implementation and deterministic local-RS256 test fixture only; it does not prove actual Supabase-issued OAuth claims, deployed Edge Function routing, SQL binding behavior, or production readiness.
