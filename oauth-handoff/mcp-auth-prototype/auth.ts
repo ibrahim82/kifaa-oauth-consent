@@ -15,6 +15,7 @@ export function validateOAuthClaims(
   expected: OAuthExpected,
   nowSeconds: number,
 ): VerifiedOAuthIdentity | null {
+  if (!Number.isFinite(nowSeconds)) return null;
   if (claims.iss !== expected.issuer) return null;
   if (claims.aud !== "authenticated") return null;
   if (claims.role !== "authenticated") return null;
@@ -22,7 +23,10 @@ export function validateOAuthClaims(
   if (claims.client_id !== expected.clientId) return null;
   if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= nowSeconds) return null;
   if (typeof claims.iat !== "number" || !Number.isFinite(claims.iat) || claims.iat > nowSeconds + 60) return null;
-  if (typeof claims.nbf === "number" && claims.nbf > nowSeconds + 60) return null;
+  if ("nbf" in claims) {
+    if (typeof claims.nbf !== "number" || !Number.isFinite(claims.nbf)) return null;
+    if (claims.nbf > nowSeconds + 60) return null;
+  }
   if (claims.aal !== "aal1" && claims.aal !== "aal2") return null;
 
   return {
@@ -34,6 +38,6 @@ export function validateOAuthClaims(
 
 export function extractBearerToken(authorization: string | null): string | null {
   if (!authorization) return null;
-  const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
+  const match = authorization.match(/^Bearer\\s+([^\\s]+)$/i);
   return match?.[1] ?? null;
 }
