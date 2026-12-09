@@ -137,7 +137,7 @@ No Edge Function was modified or deployed during this inspection.
 - [x] Disable Vault credential creation in this scaffold until MCP protected-resource discovery and session binding are independently complete. Remove Anthropic Vault secrets from the handoff function's required environment.
 - [x] Add `Referrer-Policy: no-referrer` to callback HTML responses; retain `Cache-Control: no-store`.
 - [x] Extend CI path filters and type-checking to include the OAuth handoff Edge Function.
-- [ ] Confirm CI passes for this hardening commit.
+- [x] Confirm GitHub Actions run #16 (ID 48240413309) passed: authentication/signature tests, MCP prototype type-check, OAuth handoff Edge Function type-check, and test-module type-check.
 - [ ] Add/verify MCP Protected Resource Metadata and the `WWW-Authenticate` discovery challenge using a deployment-compatible well-known URL route. The current Supabase Edge Function route does not, by itself, establish that host-root well-known path.
 - [ ] Add MCP HTTP protocol and session-to-identity binding tests.
 - [ ] Register no OAuth client and apply no hook/migration until branch review and a separately approved live test.
