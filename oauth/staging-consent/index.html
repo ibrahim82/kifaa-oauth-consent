@@ -132,10 +132,6 @@
     hide("enroll");
     factorId = verified.id;
     show("mfa");
-    /* old branch replaced */
-    if(false){ show("mfa"); message("No verified TOTP factor found. Enroll and verify TOTP in the staging project's Auth settings before continuing."); return; }
-    factorId = verified.id;
-    show("mfa");
     message("AAL2 is required. Enter the current code from your authenticator.");
   }
 
