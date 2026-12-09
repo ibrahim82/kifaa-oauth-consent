@@ -126,3 +126,20 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Independent security review before deployment.
 
 **Implementation boundary:** the prototype expects the canonical MCP URL currently documented for KIFAA (`https://irndyfldacwobzfkmxss.supabase.co/functions/v1/kifaa-mcp`) to be supplied as `KIFAA_MCP_RESOURCE_URI`. This is a configuration expectation, not evidence that Supabase has issued such a token. Supabase's documented Custom Access Token Hook provides a potential way to set the audience for a specific OAuth client. No hook, database function, OAuth client, Edge Function, Vault credential, or production setting has been changed. A live token must prove the claim before this gate can be marked complete.
+
+
+## Stage H2.8 — Controlled handoff hardening (branch-only)
+
+- [x] Send the canonical MCP resource URI as the RFC 8707 `resource` parameter in both the authorization request and authorization-code token exchange.
+- [x] Verify the returned access token cryptographically through Supabase Auth `getClaims` before any downstream credential operation.
+- [x] Require exact issuer, resource audience, owner subject, OAuth client ID, authenticated role, valid expiry, valid issued-at/not-before bounds, and an explicitly supported AAL value.
+- [x] Preserve Option B: accept only the provider-issued AAL value; never elevate AAL1 or grant sensitive/personal-data access.
+- [x] Disable Vault credential creation in this scaffold until MCP protected-resource discovery and session binding are independently complete. Remove Anthropic Vault secrets from the handoff function's required environment.
+- [x] Add `Referrer-Policy: no-referrer` to callback HTML responses; retain `Cache-Control: no-store`.
+- [x] Extend CI path filters and type-checking to include the OAuth handoff Edge Function.
+- [ ] Confirm CI passes for this hardening commit.
+- [ ] Add/verify MCP Protected Resource Metadata and the `WWW-Authenticate` discovery challenge using a deployment-compatible well-known URL route. The current Supabase Edge Function route does not, by itself, establish that host-root well-known path.
+- [ ] Add MCP HTTP protocol and session-to-identity binding tests.
+- [ ] Register no OAuth client and apply no hook/migration until branch review and a separately approved live test.
+
+**Boundary:** all changes in this stage are source-only on `feature/kifaa-oauth-handoff`. The live Supabase project, deployed functions, existing consent page, OAuth client registrations, Custom Access Token Hook, and Anthropic Vault remain unchanged. The handoff callback now validates the token and stops; it intentionally does not create a Vault credential.
