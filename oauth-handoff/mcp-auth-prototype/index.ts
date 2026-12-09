@@ -4,6 +4,7 @@ import { z } from "npm:zod@^4.3.6";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { extractBearerToken } from "./auth.ts";
 import { verifyAccessTokenClaims } from "./verification.ts";
+import { bearerChallenge, metadataPathMatches, metadataUrlForResource, protectedResourceMetadata } from "./discovery.ts";
 
 // Isolated prototype only. Do not deploy or attach until separately reviewed.
 // Deliberately no service-role key, database client, personal-data tools, or action RPCs.
@@ -19,6 +20,8 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !OWNER_USER_ID || !OAUTH_CLIENT_ID ||
 }
 
 const EXPECTED_ISSUER = new URL("/auth/v1", SUPABASE_URL).toString().replace(/\/$/, "");
+const METADATA_URL = metadataUrlForResource(MCP_RESOURCE_AUDIENCE);
+const RESOURCE_METADATA = protectedResourceMetadata(MCP_RESOURCE_AUDIENCE, EXPECTED_ISSUER);
 const authVerifier = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
 });
@@ -85,7 +88,7 @@ Deno.serve(async (request) => {
   if (!identity) {
     return Response.json(
       { error: "Unauthorized", message: "A valid KIFAA owner Supabase OAuth access token for this resource is required." },
-      { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+      { status: 401, headers: { "WWW-Authenticate": bearerChallenge(METADATA_URL),\n          "Cache-Control": "no-store",\n          "Vary": "Authorization" } },
     );
   }
 
