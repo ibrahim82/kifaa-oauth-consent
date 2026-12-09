@@ -18,7 +18,16 @@ function createTestHandler() {
   });
 }
 
-async function readSsePayload(response: Response): Promise<Record<string, unknown>> {
+type McpResponse = {
+  jsonrpc?: string;
+  id?: number;
+  result?: {
+    protocolVersion?: string;
+    content?: Array<{ text?: string }>;
+  };
+};
+
+async function readSsePayload(response: Response): Promise<McpResponse> {
   const body = await response.text();
   const dataLine = body.split(/\\r?\\n/).find((line) => line.startsWith("data: "));
   if (!dataLine) throw new Error("Expected an MCP SSE data frame.");
