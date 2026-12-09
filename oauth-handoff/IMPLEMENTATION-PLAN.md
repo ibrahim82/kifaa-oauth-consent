@@ -174,6 +174,7 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Select and verify the MCP transport runtime before wiring the adapter. A durable identity table does not restore the SDK's in-memory stateful transport across Edge Function isolates.
 - [ ] Prefer stateless MCP on Supabase Edge Functions for the current status-only prototype if the exact SDK version supports it; otherwise move stateful transport to a runtime with supported transport-state continuity.
 - [ ] Add protocol-level integration tests on the selected runtime.
+- [x] Confirm GitHub Actions run #30 (ID 48243920782) passed all Deno tests and type-check steps, including the new Supabase Auth session claim and session-binding test modules.
 - [ ] Independent security review before deployment.
 
-**Boundary:** source-only changes on `feature/kifaa-oauth-handoff`. No live Supabase schema, RPC, secret, OAuth client, deployed Edge Function, Vault credential, or project setting was changed. The binding helper is not wired into the request handler; no production session binding is claimed.
+**Boundary:** source-only changes on `feature/kifaa-oauth-handoff`. No live Supabase schema, RPC, secret, OAuth client, deployed Edge Function, Vault credential, or project setting was changed. The binding helper is not wired into the request handler; no production session binding is claimed. SQL semantics, grants, RLS, and concurrency are not verified by this CI run.
