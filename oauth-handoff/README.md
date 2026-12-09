@@ -100,3 +100,20 @@ A separate static page has been added at `/oauth/staging-consent/index.html`.
 **Before use:** publish the branch page to an isolated staging URL (or deploy it through a separately approved hosting step), configure the staging Supabase Site URL and redirect allowlist to that exact URL, create the staging owner Auth account, and enroll/verify TOTP. The current GitHub Pages URL in the page is a proposed path, not confirmation that this branch has been published or that GitHub Pages serves feature branches.
 
 The page is a static UI scaffold and still requires a browser test against a registered staging OAuth client. Do not register the client or change Supabase Auth settings until the hosting URL and OAuth callback contract have been confirmed.
+
+
+## Staging TOTP enrollment UI (PR: staging-only)
+
+The staging consent page now provides an owner-operated TOTP enrollment flow when the signed-in staging account has no verified TOTP factor.
+
+- Calls the Supabase JS MFA enrollment API to create a TOTP factor.
+- Displays the returned QR code in the browser only; the QR code is not written to storage, logs, or the repository.
+- The owner scans it with their authenticator app and enters the six-digit code.
+- Calls the Supabase challenge and verify APIs; successful verification upgrades the current session to AAL2.
+- The existing AAL2 check remains in place before authorization details are loaded and before Approve/Deny.
+- If a verified factor already exists, the page uses the existing challenge/verification path rather than enrolling another factor.
+- This is project-level user enrollment, not organization-wide MFA enforcement. It requires no Supabase Pro upgrade.
+
+This PR changes only the static staging consent page and this documentation. It does not change Supabase project settings, deploy an Edge Function, register an OAuth client, modify the live KIFAA gateway, or create a Vault credential.
+
+Manual staging validation is still required: sign in to the staging account, enrol TOTP, verify the code, confirm the session reports AAL2, then test the consent flow with a registered staging OAuth client. Do not approve an unknown client.
