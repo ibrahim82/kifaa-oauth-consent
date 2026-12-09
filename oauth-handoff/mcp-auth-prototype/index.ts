@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@2.5.0";
+import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@2.4.0";
 import { z } from "npm:zod@^4.3.6";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { extractBearerToken } from "./auth.ts";
