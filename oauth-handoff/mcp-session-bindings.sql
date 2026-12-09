@@ -124,3 +124,30 @@ grant execute on function public.kifaa_bind_mcp_session(
 
 comment on table public.kifaa_mcp_session_bindings is
   'Server-only mapping from hashed MCP session IDs to exact verified Supabase Auth identities. Template only; not applied.';
+
+
+-- Cleanup helper. Run from a controlled server-side maintenance job.
+-- Keep expired/revoked records for 24 hours for investigation and replay
+-- resistance; this function never touches active, unexpired bindings.
+create or replace function public.kifaa_cleanup_mcp_session_bindings()
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  deleted_count integer := 0;
+begin
+  delete from public.kifaa_mcp_session_bindings
+  where (expires_at < now() - interval '24 hours')
+     or (revoked_at is not null and revoked_at < now() - interval '24 hours');
+
+  get diagnostics deleted_count = row_count;
+  return deleted_count;
+end;
+$$;
+
+revoke execute on function public.kifaa_cleanup_mcp_session_bindings()
+  from public, anon, authenticated;
+grant execute on function public.kifaa_cleanup_mcp_session_bindings()
+  to service_role;
