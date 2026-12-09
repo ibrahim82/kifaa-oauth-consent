@@ -12,8 +12,9 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const OWNER_USER_ID = Deno.env.get("KIFAA_OWNER_USER_ID")!;
 const OAUTH_CLIENT_ID = Deno.env.get("SUPABASE_OAUTH_CLIENT_ID")!;
+const MCP_RESOURCE_AUDIENCE = Deno.env.get("KIFAA_MCP_RESOURCE_URI")!;
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !OWNER_USER_ID || !OAUTH_CLIENT_ID) {
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !OWNER_USER_ID || !OAUTH_CLIENT_ID || !MCP_RESOURCE_AUDIENCE) {
   throw new Error("OAuth MCP prototype configuration is incomplete.");
 }
 
@@ -39,6 +40,7 @@ async function verifyOAuthAccessToken(request: Request) {
       issuer: EXPECTED_ISSUER,
       ownerUserId: OWNER_USER_ID,
       clientId: OAUTH_CLIENT_ID,
+      resourceAudience: MCP_RESOURCE_AUDIENCE,
     },
     Math.floor(Date.now() / 1000),
   );
@@ -82,7 +84,7 @@ Deno.serve(async (request) => {
   const identity = await verifyOAuthAccessToken(request);
   if (!identity) {
     return Response.json(
-      { error: "Unauthorized", message: "A valid KIFAA owner Supabase OAuth access token is required." },
+      { error: "Unauthorized", message: "A valid KIFAA owner Supabase OAuth access token for this resource is required." },
       { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
     );
   }
