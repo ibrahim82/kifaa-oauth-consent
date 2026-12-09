@@ -193,3 +193,19 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Independent security review before deployment.
 
 **Boundary:** branch-only. The session-binding TypeScript helper and SQL template remain dormant and are not imported, applied, or required for stateless transport. The protocol test verifies the 2025-era initialize, initialized notification, and tool call with no MCP session ID; it does not prove live Supabase OAuth issuance or deployed Edge Function routing. No live Supabase database, Edge Function, OAuth client, Vault credential, or gateway setting has been changed. Stateless transport tests do not prove real Supabase OAuth token claims, deployed Edge Function routing, or production readiness.
+
+
+## Stage H2.12 — Authenticated end-to-end MCP HTTP requests (branch-only)
+
+- [x] Extract the actual MCP HTTP wrapper into `mcp-auth-prototype/handler.ts`; production Edge Function and tests use the same handler factory.
+- [x] Keep Supabase Auth `getClaims(token)` as the production cryptographic verification source; inject only the signature-verification function for deterministic tests.
+- [x] Add signed-JWT end-to-end tests through the actual HTTP wrapper for initialize, initialized notification, and the static status tool.
+- [x] Verify every MCP HTTP request independently revalidates its bearer token, including requests after initialization; no `MCP-Session-Id` is issued.
+- [x] Verify missing bearer, invalid signature, wrong issuer/audience/owner/client/role, expiry, future iat/nbf, malformed Auth session ID, and unsupported AAL fail closed with HTTP 401.
+- [x] Verify the 401 response carries the exact `WWW-Authenticate` protected-resource metadata challenge and `Cache-Control: no-store`.
+- [x] Verify AAL1 remains limited to the static non-sensitive status tool; no personal-data or action tools are registered.
+- [ ] Confirm GitHub Actions passes all tests and type-checks for the H2.12 commit.
+- [ ] Verify actual Supabase OAuth-issued JWT claims and deployed Edge Function nested-path routing in an isolated deployment before any live cutover.
+- [ ] Independent security review before deployment.
+
+**Boundary:** branch-only. The production entrypoint now delegates to the shared handler, but nothing has been deployed. JWT end-to-end tests use a locally generated RS256 key and Supabase-shaped claims; they prove wrapper integration and fail-closed behavior, not Supabase's live OAuth issuance, its deployed Edge Function routing, or production readiness. No Supabase migration, OAuth client registration, hook activation, Vault credential, live gateway change, or deployment was performed. The session-binding helper and SQL template remain dormant.
