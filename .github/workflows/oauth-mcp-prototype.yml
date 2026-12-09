@@ -6,6 +6,7 @@ on:
       - feature/kifaa-oauth-handoff
     paths:
       - "oauth-handoff/mcp-auth-prototype/**"
+      - "oauth-handoff/edge-function/**"
       - ".github/workflows/oauth-mcp-prototype.yml"
   pull_request:
     branches:
@@ -35,6 +36,9 @@ jobs:
 
       - name: Type-check MCP prototype
         run: deno check oauth-handoff/mcp-auth-prototype/index.ts
+
+      - name: Type-check OAuth handoff Edge Function
+        run: deno check oauth-handoff/edge-function/index.ts
 
       - name: Type-check all test modules
         run: deno check oauth-handoff/mcp-auth-prototype/auth_test.ts oauth-handoff/mcp-auth-prototype/signature_test.ts
