@@ -11,17 +11,12 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const OWNER_USER_ID = Deno.env.get("KIFAA_OWNER_USER_ID")!;
 const OAUTH_CLIENT_ID = Deno.env.get("SUPABASE_OAUTH_CLIENT_ID")!;
 const OAUTH_REDIRECT_URI = Deno.env.get("OAUTH_REDIRECT_URI")!;
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
-const ANTHROPIC_VAULT_ID = Deno.env.get("ANTHROPIC_VAULT_ID")!;
 const MCP_SERVER_URL = Deno.env.get("KIFAA_MCP_SERVER_URL")!;
 const OAUTH_SCOPE = Deno.env.get("SUPABASE_OAUTH_SCOPE") ?? "";
 const ALLOWED_ORIGIN = Deno.env.get("HANDOFF_ALLOWED_ORIGIN") ?? "https://ibrahim82.github.io";
 
 const AUTHORIZE_URL = `${SUPABASE_URL}/auth/v1/oauth/authorize`;
 const TOKEN_URL = `${SUPABASE_URL}/auth/v1/oauth/token`;
-const CREDENTIALS_URL = `https://api.anthropic.com/v1/vaults/${encodeURIComponent(ANTHROPIC_VAULT_ID)}/credentials`;
-const BETA = "managed-agents-2026-04-01";
-const ANTHROPIC_VERSION = "2026-10-21";
 const TRANSACTION_TTL_SECONDS = 300;
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
@@ -55,8 +50,7 @@ function html(message: string, status = 200) {
 function requiredEnv() {
   const values = [
     SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, OWNER_USER_ID,
-    OAUTH_CLIENT_ID, OAUTH_REDIRECT_URI, ANTHROPIC_API_KEY, ANTHROPIC_VAULT_ID,
-    MCP_SERVER_URL,
+    OAUTH_CLIENT_ID, OAUTH_REDIRECT_URI, MCP_SERVER_URL,
   ];
   if (values.some((value) => !value)) throw new Error("Server configuration incomplete.");
   const callback = new URL(OAUTH_REDIRECT_URI);
@@ -207,6 +201,8 @@ async function callback(request: Request) {
       claims.client_id !== OAUTH_CLIENT_ID ||
       claims.role !== "authenticated" ||
       typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= nowSeconds ||
+      typeof claims.iat !== "number" || !Number.isFinite(claims.iat) || claims.iat > nowSeconds + 60 ||
+      ("nbf" in claims && (typeof claims.nbf !== "number" || !Number.isFinite(claims.nbf) || claims.nbf > nowSeconds + 60)) ||
       (claims.aal !== "aal1" && claims.aal !== "aal2")) {
     return html("Supabase issued a token that does not meet KIFAA's verified identity and resource policy. No Vault credential was created.", 403);
   }
