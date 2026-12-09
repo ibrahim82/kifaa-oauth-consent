@@ -29,7 +29,7 @@ type McpResponse = {
 
 async function readSsePayload(response: Response): Promise<McpResponse> {
   const body = await response.text();
-  const dataLine = body.split(/\\r?\\n/).find((line) => line.startsWith("data: "));
+  const dataLine = body.replaceAll("\r", "").split("\n").find((line) => line.startsWith("data: "));
   if (!dataLine) throw new Error("Expected an MCP SSE data frame.");
   return JSON.parse(dataLine.slice("data: ".length));
 }
