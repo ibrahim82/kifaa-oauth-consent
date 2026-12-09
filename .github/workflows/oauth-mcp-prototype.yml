@@ -14,6 +14,7 @@ on:
       - feature/kifaa-oauth-handoff
     paths:
       - "oauth-handoff/mcp-auth-prototype/**"
+      - "oauth-handoff/edge-function/**"
       - ".github/workflows/oauth-mcp-prototype.yml"
 
 permissions:
