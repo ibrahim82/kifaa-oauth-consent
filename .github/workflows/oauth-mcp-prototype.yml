@@ -1,4 +1,5 @@
 name: OAuth MCP prototype checks
+# Transport tests verify stateless Streamable HTTP without MCP session IDs.
 
 on:
   push:
