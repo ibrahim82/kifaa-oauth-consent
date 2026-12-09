@@ -160,3 +160,20 @@ No Edge Function was modified or deployed during this inspection.
 - [ ] Independent security review before deployment.
 
 **Boundary:** source-only changes on `feature/kifaa-oauth-handoff`. No Supabase database table, function, secret, OAuth client, deployed Edge Function, Vault credential, or live setting was changed. CI validates source and unit tests only; it does not verify deployed nested-path routing or durable session binding. The endpoint is not production-ready until those gates are completed.
+
+
+## Stage H2.10 — Durable MCP identity binding design (branch-only)
+
+- [x] Require a UUID-shaped Supabase `session_id` claim after cryptographic JWT verification; expose it in the verified identity together with token expiry.
+- [x] Add pure TypeScript helpers to hash opaque MCP session IDs and bind/verify owner, OAuth client, Supabase Auth session, and exact resource identity.
+- [x] Add fake-store tests for exact binding, idempotent same-identity bind, owner/client/Auth-session/resource mismatch, revocation, expiry, and malformed inputs.
+- [x] Add a SQL template for a service-role-only session binding table with RLS enabled/forced, unique hashed session IDs, atomic first-bind/upsert, bounded eight-hour lifetime, and delayed cleanup.
+- [x] Restrict table and RPC privileges to `service_role`; use SECURITY INVOKER and an empty search path for database functions.
+- [x] Extend CI to run and type-check session-binding tests and trigger on the SQL template.
+- [ ] Test SQL behavior, privileges, RLS, and concurrent atomic binds in an isolated Supabase branch/local database. The SQL template has not been applied.
+- [ ] Select and verify the MCP transport runtime before wiring the adapter. A durable identity table does not restore the SDK's in-memory stateful transport across Edge Function isolates.
+- [ ] Prefer stateless MCP on Supabase Edge Functions for the current status-only prototype if the exact SDK version supports it; otherwise move stateful transport to a runtime with supported transport-state continuity.
+- [ ] Add protocol-level integration tests on the selected runtime.
+- [ ] Independent security review before deployment.
+
+**Boundary:** source-only changes on `feature/kifaa-oauth-handoff`. No live Supabase schema, RPC, secret, OAuth client, deployed Edge Function, Vault credential, or project setting was changed. The binding helper is not wired into the request handler; no production session binding is claimed.
