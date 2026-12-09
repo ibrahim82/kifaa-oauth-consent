@@ -155,7 +155,7 @@
       if(result.error) throw result.error;
       if(!result.data || !result.data.id || !result.data.totp || !result.data.totp.qr_code) throw new Error("Supabase did not return the TOTP QR code.");
       enrollmentFactorId = result.data.id;
-      $("qrCode").src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(result.data.totp.qr_code);
+      $("qrCode").src = result.data.totp.qr_code;
       show("qrPanel");
       message("Scan the QR code with your authenticator app, then enter its current six-digit code. Keep the QR code private.");
     }catch(e){ message("TOTP enrollment could not start: "+e.message); }
