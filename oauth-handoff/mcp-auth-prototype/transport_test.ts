@@ -21,7 +21,7 @@ function createTestHandler() {
 function post(body: unknown, protocolVersion?: string): Request {
   const headers = new Headers({
     "content-type": "application/json",
-    accept: "application/json",
+    accept: "application/json, text/event-stream",
   });
   if (protocolVersion) headers.set("mcp-protocol-version", protocolVersion);
   return new Request("https://example.test/mcp", {
