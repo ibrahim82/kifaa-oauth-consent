@@ -7,6 +7,7 @@ const expected = {
   issuer: "https://irndyfldacwobzfkmxss.supabase.co/auth/v1",
   ownerUserId: "f54b7902-ed45-4d94-bf3b-edf99cb7ea3e",
   clientId: "test-public-client-id",
+  resourceAudience: "https://irndyfldacwobzfkmxss.supabase.co/functions/v1/kifaa-mcp",
 };
 
 const { privateKey, publicKey } = await crypto.subtle.generateKey(
@@ -27,7 +28,7 @@ async function signedToken() {
   })
     .setProtectedHeader({ alg: "RS256", kid: "kifaa-test-key" })
     .setIssuer(expected.issuer)
-    .setAudience("authenticated")
+    .setAudience(expected.resourceAudience)
     .setSubject(expected.ownerUserId)
     .setIssuedAt(now - 10)
     .setExpirationTime(now + 300)
@@ -38,7 +39,7 @@ function localSignatureVerifier(token: string) {
   return jwtVerify(token, publicKey, {
     algorithms: ["RS256"],
     issuer: expected.issuer,
-    audience: "authenticated",
+    audience: expected.resourceAudience,
     currentDate: new Date(now * 1000),
   }).then(({ payload }) => payload as Record<string, unknown>);
 }
@@ -65,7 +66,7 @@ Deno.test("rejects a JWT with a tampered payload", async () => {
   const [header, payload, signature] = token.split(".");
   const alteredPayload = btoa(JSON.stringify({
     iss: expected.issuer,
-    aud: "authenticated",
+    aud: expected.resourceAudience,
     sub: "00000000-0000-0000-0000-000000000000",
     role: "authenticated",
     client_id: expected.clientId,
