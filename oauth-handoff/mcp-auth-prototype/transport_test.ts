@@ -3,8 +3,8 @@ import { createMcpHandler, McpServer } from "npm:@modelcontextprotocol/server@2.
 import { z } from "npm:zod@4.3.6";
 
 // Exercise the exact SDK entry used by the Edge Function. The 2025-era
-// Streamable HTTP fallback is explicitly stateless: no MCP session ID is
-// issued, and a later request succeeds without a session header.
+// Streamable HTTP fallback is explicitly stateless and JSON-only: no MCP
+// session ID is issued, and later requests need no session header.
 function createTestHandler() {
   const server = new McpServer({ name: "kifaa-stateless-test", version: "0.1.0" });
   server.registerTool(
@@ -12,56 +12,67 @@ function createTestHandler() {
     { description: "Stateless transport test", inputSchema: z.object({}) },
     async () => ({ content: [{ type: "text" as const, text: "pong" }] }),
   );
-  return createMcpHandler(() => server, { legacy: "stateless" });
+  return createMcpHandler(() => server, {
+    legacy: "stateless",
+    responseMode: "json",
+  });
 }
 
-function post(body: unknown): Request {
+function post(body: unknown, protocolVersion?: string): Request {
+  const headers = new Headers({
+    "content-type": "application/json",
+    accept: "application/json",
+  });
+  if (protocolVersion) headers.set("mcp-protocol-version", protocolVersion);
   return new Request("https://example.test/mcp", {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      accept: "application/json, text/event-stream",
-    },
+    headers,
     body: JSON.stringify(body),
   });
 }
 
-Deno.test("stateless Streamable HTTP initialize issues no MCP session ID", async () => {
+Deno.test("initialize and subsequent tool call work without an MCP session ID", async () => {
   const handler = createTestHandler();
-  const response = await handler.fetch(post({
-    jsonrpc: "2.0",
-    id: 1,
-    method: "initialize",
-    params: {
-      protocolVersion: "2025-11-25",
-      capabilities: {},
-      clientInfo: { name: "kifaa-test", version: "0.1.0" },
-    },
-  }));
+  try {
+    const initialize = await handler.fetch(post({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-11-25",
+        capabilities: {},
+        clientInfo: { name: "kifaa-test", version: "0.1.0" },
+      },
+    }));
 
-  assertEquals(response.status, 200);
-  assertEquals(response.headers.get("mcp-session-id"), null);
-  const payload = await response.json();
-  assertEquals(payload.jsonrpc, "2.0");
-  assertEquals(payload.id, 1);
-  assert(payload.result?.protocolVersion);
-  await handler.close();
-});
+    assertEquals(initialize.status, 200);
+    assertEquals(initialize.headers.get("mcp-session-id"), null);
+    const initialized = await initialize.json();
+    assertEquals(initialized.jsonrpc, "2.0");
+    assertEquals(initialized.id, 1);
+    assert(initialized.result?.protocolVersion);
 
-Deno.test("subsequent tool call succeeds without an MCP session header", async () => {
-  const handler = createTestHandler();
-  const response = await handler.fetch(post({
-    jsonrpc: "2.0",
-    id: 2,
-    method: "tools/call",
-    params: { name: "ping", arguments: {} },
-  }));
+    const notification = await handler.fetch(post({
+      jsonrpc: "2.0",
+      method: "notifications/initialized",
+    }, "2025-11-25"));
+    assertEquals(notification.status, 202);
+    assertEquals(notification.headers.get("mcp-session-id"), null);
 
-  assertEquals(response.status, 200);
-  assertEquals(response.headers.get("mcp-session-id"), null);
-  const payload = await response.json();
-  assertEquals(payload.jsonrpc, "2.0");
-  assertEquals(payload.id, 2);
-  assertEquals(payload.result?.content?.[0]?.text, "pong");
-  await handler.close();
+    const toolCall = await handler.fetch(post({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "ping", arguments: {} },
+    }, "2025-11-25"));
+
+    assertEquals(toolCall.status, 200);
+    assertEquals(toolCall.headers.get("mcp-session-id"), null);
+    const result = await toolCall.json();
+    assertEquals(result.jsonrpc, "2.0");
+    assertEquals(result.id, 2);
+    assertEquals(result.result?.content?.[0]?.text, "pong");
+  } finally {
+    await handler.close();
+  }
 });
